@@ -14,7 +14,8 @@ interface HallDef {
 	facade: string;
 	position: [number, number, number];
 	rotationY: number;
-	/** 立てかんばんの横位置（+で館の右側、-で左側。外側の館は内側＝参道側に立てる） */
+	/** 立てかんばんの横位置（+で館の右側、-で左側。奥の院は外側＝右に立てる —
+	    参道側（左）に置くと、初期視点で読み物館のかんばんと重なるため） */
 	signX: number;
 	/** 立てかんばんの向き */
 	signRot: number;
@@ -57,7 +58,7 @@ const HALLS: HallDef[] = [
 		facade: "/assets/park/hall-contact.jpg",
 		position: [6.4, 0, -7],
 		rotationY: -0.38,
-		signX: -2.4,
+		signX: 2.4,
 		signRot: 0.3,
 	},
 ];
@@ -84,33 +85,31 @@ function loadFacadeTexture(url: string): THREE.Texture {
 	return tex;
 }
 
-/** 立てかんばん用のテクスチャ（館名と英語ラベルを描く。板 1.9×1.07 と同じ比率 512×288） */
-function makeSignTexture(nameJa: string, nameEn: string, accent: string): THREE.CanvasTexture {
+/** 立てかんばん用のテクスチャ（館名だけを大きく描く。板 2.8×1.575 と同じ比率 640×360。
+    英語ラベルは初期視点では小さすぎて読めないので描かない —
+    HTMLの入館ボタンと館内の見出しにも表示されている） */
+function makeSignTexture(nameJa: string, accent: string): THREE.CanvasTexture {
 	const canvas = document.createElement("canvas");
-	canvas.width = 512;
-	canvas.height = 288;
+	canvas.width = 640;
+	canvas.height = 360;
 	const ctx = canvas.getContext("2d")!;
 	// 背景
 	ctx.fillStyle = "#fffdf6";
 	ctx.beginPath();
-	ctx.roundRect(6, 6, 500, 276, 28);
+	ctx.roundRect(8, 8, 624, 344, 36);
 	ctx.fill();
 	// 枠
 	ctx.strokeStyle = accent;
 	ctx.lineWidth = 10;
 	ctx.beginPath();
-	ctx.roundRect(16, 16, 480, 256, 20);
+	ctx.roundRect(14, 14, 612, 332, 28);
 	ctx.stroke();
-	// 館名
+	// 館名（大きく。4文字×145px＝580pxで枠の内側 612px に収まる）
 	ctx.fillStyle = "#4a3230";
-	ctx.font = "700 82px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+	ctx.font = "700 145px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
-	ctx.fillText(nameJa, 256, 118);
-	// 英語ラベル
-	ctx.fillStyle = accent;
-	ctx.font = "700 38px 'JetBrains Mono', monospace";
-	ctx.fillText(nameEn.split("").join(" "), 256, 208);
+	ctx.fillText(nameJa, 320, 182);
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
 	texture.anisotropy = 4;
@@ -156,26 +155,26 @@ function buildHall(def: HallDef): THREE.Group {
 	roof.castShadow = true;
 	group.add(roof);
 
-	// 立てかんばん（参道側に置く。イラストの正面を隠さないよう、壁の前ではなく横に立てる。
-	// 外側の館は signX が負＝内側（参道側）なので、初期視点でも画角から外れない）
+	// 立てかんばん（壁の前ではなく横に立てる。奥の院は外側＝右に立てる —
+	// 参道側だと読み物館のかんばんと初期視点で重なるため。板は館名が読めるよう大きめに）
 	const sign = new THREE.Group();
 	sign.position.set(def.signX, 0, 2.45);
 	sign.rotation.y = def.signRot;
 	const legGeo = new THREE.BoxGeometry(0.09, 0.5, 0.09);
-	for (const x of [-0.7, 0.7]) {
+	for (const x of [-1.1, 1.1]) {
 		const leg = new THREE.Mesh(legGeo, woodMat);
 		leg.position.set(x, 0.25, 0);
 		leg.castShadow = true;
 		sign.add(leg);
 	}
 	const signFaceMat = new THREE.MeshBasicMaterial({
-		map: makeSignTexture(def.name, def.en, def.accent),
+		map: makeSignTexture(def.name, def.accent),
 	});
 	const board = new THREE.Mesh(
-		new THREE.BoxGeometry(1.9, 1.07, 0.1),
+		new THREE.BoxGeometry(2.8, 1.575, 0.1),
 		[creamMat, creamMat, creamMat, creamMat, signFaceMat, creamMat],
 	);
-	board.position.y = 0.99;
+	board.position.y = 1.24;
 	board.castShadow = true;
 	sign.add(board);
 	group.add(sign);
