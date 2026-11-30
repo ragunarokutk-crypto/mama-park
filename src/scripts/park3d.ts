@@ -331,13 +331,15 @@ export function exitWaypoints(def: HallDef): THREE.Vector3[] {
 	];
 }
 
-/** 室内でのカメラ位置を部屋の内側に収める（館ローカル座標でクランプ） */
+/** 室内でのカメラ位置を部屋の内側に収める（館ローカル座標でクランプ）。
+ *  xは±1.7まで（壁の内面±1.9から余裕を取る）。±1.55だと机の脇が
+ *  5cmしか残らず机の向こう側へ回り込めなかったため広げた。 */
 export function clampRoomPosition(
 	group: THREE.Group,
 	pos: THREE.Vector3,
 ): THREE.Vector3 {
 	const local = group.worldToLocal(pos.clone());
-	local.x = THREE.MathUtils.clamp(local.x, -1.55, 1.55);
+	local.x = THREE.MathUtils.clamp(local.x, -1.7, 1.7);
 	local.z = THREE.MathUtils.clamp(local.z, -1.2, 1.42);
 	local.y = EYE_Y;
 	return group.localToWorld(local);
@@ -865,7 +867,10 @@ function buildInterior(
 			g.add(book);
 		}
 	} else if (def.id === "app") {
-		// アプリ館：中央の長い机に4つのゲームカードを並べる
+		// アプリ館：4つのゲームカードは背面の棚の下段に並べる。
+		// 以前は中央の机（入館スポーンの後ろ側）に置いていたため、入った瞬間の
+		// 視界に1枚も入らず、机の衝突判定＋部屋クランプで脇も通れなかった。
+		// 読み物館と同じく、入ってすぐ目の前の棚に目線の高さで並べる。
 		const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 0.85), woodMat);
 		tableTop.position.set(0, 0.8, 0.3);
 		tableTop.castShadow = true;
@@ -880,21 +885,21 @@ function buildInterior(
 			leg.position.set(x, 0.6, z);
 			g.add(leg);
 		}
-		const xs = [-0.81, -0.27, 0.27, 0.81];
+		const xs = [-0.85, -0.28, 0.28, 0.85];
 		items.slice(0, 4).forEach((item, i) => {
 			const card = buildDisplayCard(item, def.accent);
-			card.position.set(xs[i], 0.83, 0.3);
+			card.position.set(xs[i], 1.38, -1.28);
 			g.add(card);
 			cards.push(card);
 		});
-		// 背面の棚にはおもちゃの飾り
+		// 机の上にはおもちゃの飾り（カードが棚に移ったので机が寂しくならないように）
 		const toyColors = ["#d96a7e", "#e8a94e", "#7fb069", "#9b8cd6"];
 		for (let t = 0; t < 4; t++) {
 			const toy = new THREE.Mesh(
 				new THREE.SphereGeometry(0.14, 12, 10),
 				new THREE.MeshStandardMaterial({ color: toyColors[t], roughness: 0.7 }),
 			);
-			toy.position.set(-1.2 + t * 0.8, 2.32, -1.29);
+			toy.position.set(-0.9 + t * 0.6, 0.97, 0.3);
 			toy.castShadow = true;
 			g.add(toy);
 		}
