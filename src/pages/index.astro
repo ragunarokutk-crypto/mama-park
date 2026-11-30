@@ -42,7 +42,6 @@ const games = [
 	},
 ];
 
-const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 2 32 8 Q44 2 58 8 L58 40 Q44 34 32 40 Q20 34 6 40 Z" fill="#fffdf6" stroke="#b97f2a" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 8 L32 40" stroke="#b97f2a" stroke-width="2.5"/></svg>`;
 ---
 
 <Base
@@ -84,187 +83,52 @@ const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 
 				<span class="eyebrow" aria-hidden="true">SANDŌ</span>
 			</div>
 			<p class="park-lead">
-				3つの館が並ぶ参道です。ドラッグで見まわして、気になる館をクリックすると中に入れます。
+				3つの館が並ぶ参道です。ドラッグで見まわし、WASDキーでも歩けます。気になる館をクリックすると、歩いて中に入れます。
 			</p>
-			<div id="park-3d" class="park-3d" role="application" aria-label="3Dパーク。ドラッグで見まわし、館をクリックすると中に入れます。"></div>
+			<div id="park-3d" class="park-3d" role="application" aria-label="3Dパーク。ドラッグで見まわし、WASDで歩き、館をクリックすると中に入れます。"></div>
 			<p id="park-3d-hint" class="park-3d__hint" aria-live="polite">
-				ドラッグで見まわす ・ 館をクリックではいる
+				ドラッグで見まわす ・ WASDで歩く ・ 館をクリックではいる
 			</p>
 			<div class="park-enter">
 				<button type="button" class="btn" data-enter-hall="app">アプリ館に入る</button>
 				<button type="button" class="btn" data-enter-hall="notes">読み物館に入る</button>
 				<button type="button" class="btn" data-enter-hall="contact">奥の院に入る</button>
 			</div>
+			<p class="park-alt">
+				3Dが表示されないときは、<a href="/app">ゲーム一覧</a>や<a
+					href="https://note.com/joyous_hound3193"
+					target="_blank"
+					rel="noopener noreferrer">note「ママの情報発信」</a>からどうぞ。
+			</p>
 		</div>
 	</section>
 
-	<!-- アプリ館のなか -->
-	<section class="hall-overlay" id="hall-app" aria-labelledby="hall-app-title" hidden>
-		<div class="frame hall-inner">
-			<img
-				class="hall-visual"
-				src="/assets/park/hall-app.jpg"
-				alt="アプリ館の正面。ピンク色の屋根に星やおもちゃが飾られた、かわいいゲームの館"
-				width="1920"
-				height="1280"
-				loading="lazy"
-			/>
-			<p class="hall-eyebrow">PLAY</p>
-			<h2 id="hall-app-title" class="hall-title">アプリ館</h2>
-			<p class="park-lead">
-				子どもがブラウザでそのまま遊べる、4つのミニゲームが並ぶ館。登録もログインもいりません。
-			</p>
-			<p class="hall-count">全4点 ・ ブラウザですぐ遊べます</p>
-			<div class="post-grid">
+	<!-- 室内にいるときの操作バー -->
+	<div id="park-room-hud" class="park-room-hud" hidden>
+		<span id="park-room-hud-label" class="park-room-hud__label">アプリ館の中</span>
+		<button type="button" class="btn" data-exit-hall>← パークに戻る</button>
+	</div>
+
+	<!-- 3Dの室内で使う商品データ（サーバー側の記事・ゲームと同じ内容） -->
+	<div id="park-data" hidden>
+		{JSON.stringify({
+			games: games.map((g) => ({ title: g.title, url: g.href, badge: "無料" })),
+			articles: articles.map((a) => ({
+				title: a.data.title,
+				url: a.data.url,
+				badge: PAID_URLS.has(a.data.url) ? "¥300" : "無料記事",
+			})),
+			contacts: [
 				{
-					games.map((game) => (
-						<a href={game.href} class="park-card">
-							<span class="park-card__icon" set:html={game.icon} aria-hidden="true" />
-							<span class="park-card__title">{game.title}</span>
-							<span class="park-card__text">{game.text}</span>
-							<span class="price-badge price-badge--free">無料</span>
-							<span class="park-card__cta">あそぶ →</span>
-						</a>
-					))
-				}
-			</div>
-			<p class="hall-enter">
-				<a href="/app" class="arrow-link">
-					ENTER ゲームをすべて見る
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						<path d="M5 12h14" />
-						<path d="m12 5 7 7-7 7" />
-					</svg>
-				</a>
-			</p>
-			<button type="button" class="btn hall-exit" data-exit-hall>← パークに戻る</button>
-		</div>
-	</section>
+					title: "note「ママの情報発信」",
+					url: "https://note.com/joyous_hound3193",
+					badge: "公開中",
+				},
+				{ title: "X @C61tT9i8G05572", url: "https://x.com/C61tT9i8G05572", badge: "公開中" },
+			],
+		})}
+	</div>
 
-	<!-- 読み物館のなか -->
-	<section class="hall-overlay" id="hall-notes" aria-labelledby="hall-notes-title" hidden>
-		<div class="frame hall-inner">
-			<img
-				class="hall-visual"
-				src="/assets/park/hall-notes.jpg"
-				alt="読み物館の正面。本棚のあかりがあたたかい、クリーム色の和風の読書の館"
-				width="1920"
-				height="1280"
-				loading="lazy"
-			/>
-			<p class="hall-eyebrow">NOTES</p>
-			<h2 id="hall-notes-title" class="hall-title">読み物館</h2>
-			<p class="park-lead">
-				ママ目線の記事が並ぶ館。気になる記事をタップすると、noteのページが開きます。
-			</p>
-			{
-				articles.length === 0 ? (
-					<p>記事の準備中です。もうしばらくお待ちください。</p>
-				) : (
-					<>
-						<p class="hall-count">全{articles.length}点 ・ noteで読めます</p>
-						<div class="post-grid">
-							{articles.map((article, i) => {
-								const isPaid = PAID_URLS.has(article.data.url);
-								return (
-									<a
-										href={article.data.url}
-										target="_blank"
-										rel="noopener noreferrer"
-										class="park-card work-card"
-									>
-										<span class={`work-visual work-visual--${(i % 3) + 1}`} aria-hidden="true">
-											<span class="work-visual__icon" set:html={bookIcon} />
-											<span class={`price-badge ${isPaid ? "price-badge--paid" : "price-badge--free"}`}>
-												{isPaid ? "¥300" : "無料記事"}
-											</span>
-										</span>
-										{article.data.category && (
-											<span class="chip park-card__chip">{article.data.category}</span>
-										)}
-										<span class="park-card__title">{article.data.title}</span>
-										{article.data.description && (
-											<span class="park-card__text">{article.data.description}</span>
-										)}
-										<span class="park-card__cta">noteで読む →</span>
-									</a>
-								);
-							})}
-						</div>
-					</>
-				)
-			}
-			<p class="hall-enter">
-				<a
-					href="https://note.com/joyous_hound3193"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="arrow-link"
-				>
-					ENTER noteでぜんぶ読む
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-						<path d="M5 12h14" />
-						<path d="m12 5 7 7-7 7" />
-					</svg>
-				</a>
-			</p>
-			<button type="button" class="btn hall-exit" data-exit-hall>← パークに戻る</button>
-		</div>
-	</section>
-
-	<!-- 奥の院のなか -->
-	<section class="hall-overlay" id="hall-contact" aria-labelledby="hall-contact-title" hidden>
-		<div class="frame hall-inner">
-			<img
-				class="hall-visual"
-				src="/assets/park/hall-contact.jpg"
-				alt="奥の院の正面。石段の上に建つ、薄紫色の屋根と提灯の小さなお社"
-				width="1920"
-				height="1280"
-				loading="lazy"
-			/>
-			<p class="hall-eyebrow">CONTACT</p>
-			<h2 id="hall-contact-title" class="hall-title">奥の院</h2>
-			<p class="park-lead">
-				参道のいちばん奥です。ご感想やご質問をお待ちしています。
-			</p>
-			<div class="post-grid">
-				<a
-					href="https://note.com/joyous_hound3193"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="park-card"
-				>
-					<span class="park-card__icon" aria-hidden="true">
-						<svg viewBox="0 0 64 64"><rect x="12" y="8" width="40" height="48" rx="8" fill="#d96a7e"/><path d="M22 24h20M22 32h20M22 40h12" stroke="#fffdf6" stroke-width="4" stroke-linecap="round"/></svg>
-					</span>
-					<span class="park-card__title">note「ママの情報発信」</span>
-					<span class="park-card__text">
-						記事のコメントや、フォローはこちらから。ママ目線の記事を毎日更新しています。
-					</span>
-					<span class="price-badge price-badge--free">公開中</span>
-					<span class="park-card__cta">noteを開く →</span>
-				</a>
-				<a
-					href="https://x.com/C61tT9i8G05572"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="park-card"
-				>
-					<span class="park-card__icon" aria-hidden="true">
-						<svg viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="12" fill="#4a3230"/><path d="M20 20l24 24M44 20L20 44" stroke="#fffdf6" stroke-width="5" stroke-linecap="round"/></svg>
-					</span>
-					<span class="park-card__title">X @C61tT9i8G05572</span>
-					<span class="park-card__text">
-						日々のつぶやきや、記事の更新のお知らせはこちら。DMもお気軽にどうぞ。
-					</span>
-					<span class="price-badge price-badge--free">公開中</span>
-					<span class="park-card__cta">Xを開く →</span>
-				</a>
-			</div>
-			<button type="button" class="btn hall-exit" data-exit-hall>← パークに戻る</button>
-		</div>
-	</section>
 </Base>
 
 <script>
@@ -346,220 +210,32 @@ const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 
 		margin-top: var(--spacing-4);
 	}
 
-	/* 館のなか（全画面オーバーレイ） */
-	.hall-overlay {
+	/* 室内にいるときの操作バー */
+	.park-room-hud {
 		position: fixed;
-		inset: 0;
-		z-index: 60;
-		overflow-y: auto;
-		background: var(--color-bg);
-		opacity: 0;
-		transition: opacity 0.3s ease;
-	}
-
-	.hall-overlay.is-open {
-		opacity: 1;
-	}
-
-	.hall-inner {
-		padding-top: var(--spacing-8);
-		padding-bottom: var(--spacing-8);
-	}
-
-	.hall-visual {
-		display: block;
-		width: 100%;
-		height: auto;
-		border-radius: var(--radius-xl);
-		border: 1px solid var(--color-border);
-		box-shadow: var(--shadow-card);
-		margin-bottom: var(--spacing-5);
-	}
-
-	.hall-eyebrow {
-		font-family: var(--font-mono);
-		font-size: var(--font-size-sm);
-		font-weight: 600;
-		letter-spacing: 0.18em;
-		color: var(--color-brand);
-		text-transform: uppercase;
-		margin-bottom: var(--spacing-2);
-	}
-
-	.hall-title {
-		font-size: var(--font-size-display);
-		font-weight: 600;
-		line-height: var(--leading-tight);
-		letter-spacing: -0.02em;
-		margin-bottom: var(--spacing-3);
-	}
-
-	.hall-count {
-		margin-bottom: var(--spacing-5);
-		font-size: var(--font-size-sm);
-		color: var(--color-text-secondary);
-	}
-
-	.hall-enter {
-		margin-top: var(--spacing-6);
-	}
-
-	.hall-exit {
-		margin-top: var(--spacing-6);
-	}
-
-	/* カード */
-	.park-card {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--spacing-2);
-		padding: var(--card-padding);
-		border-radius: var(--radius-xl);
-		background: var(--color-surface);
-		box-shadow:
-			inset 0 0 0 1px var(--color-border),
-			var(--shadow-card);
-		color: var(--color-text);
-		text-decoration: none;
-		transition:
-			box-shadow var(--transition-fast),
-			translate var(--transition-fast);
-	}
-
-	.park-card:hover {
-		box-shadow:
-			inset 0 0 0 1px var(--color-border-strong),
-			var(--shadow-card-hover);
-		translate: 0 -2px;
-	}
-
-	.park-card__icon {
-		display: block;
-		width: 3.5rem;
-		height: 3.5rem;
-		line-height: 1;
-	}
-
-	.park-card__icon svg {
-		width: 100%;
-		height: 100%;
-	}
-
-	.park-card__chip {
-		align-self: flex-start;
-	}
-
-	.park-card__title {
-		font-size: var(--font-size-lg);
-		font-weight: 600;
-		line-height: var(--leading-snug);
-	}
-
-	.park-card__text {
-		font-size: var(--font-size-sm);
-		line-height: var(--leading-relaxed);
-		color: var(--color-text-secondary);
-	}
-
-	.park-card__cta {
-		margin-top: auto;
-		padding-top: var(--spacing-2);
-		font-size: var(--font-size-sm);
-		font-weight: 600;
-		color: var(--color-brand);
-	}
-
-	/* 作品カードの見出しビジュアル（CSSグラデーションのみ） */
-	.work-card {
-		padding: 0;
-		overflow: hidden;
-		gap: 0;
-	}
-
-	.work-card .park-card__chip,
-	.work-card .park-card__title,
-	.work-card .park-card__text,
-	.work-card .park-card__cta {
-		margin-left: var(--card-padding);
-		margin-right: var(--card-padding);
-	}
-
-	.work-card .park-card__chip {
-		margin-top: var(--spacing-3);
-	}
-
-	.work-card .park-card__title {
-		margin-top: var(--spacing-2);
-	}
-
-	.work-card .park-card__text {
-		margin-top: var(--spacing-2);
-	}
-
-	.work-card .park-card__cta {
-		margin-top: auto;
-		padding-top: var(--spacing-2);
-		padding-bottom: var(--card-padding);
-	}
-
-	.work-visual {
-		position: relative;
+		left: 50%;
+		bottom: var(--spacing-4);
+		z-index: 55;
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		width: 100%;
-		aspect-ratio: 16 / 7;
-	}
-
-	.work-visual--1 {
-		background: linear-gradient(135deg, #fbe3e8, #f9c9d4);
-	}
-
-	.work-visual--2 {
-		background: linear-gradient(135deg, #fdf3d8, #f7ddab);
-	}
-
-	.work-visual--3 {
-		background: linear-gradient(135deg, #ece7f8, #d9cef0);
-	}
-
-	.work-visual__icon {
-		display: block;
-		width: 3.25rem;
-		height: 3.25rem;
-		opacity: 0.9;
-	}
-
-	.work-visual__icon svg {
-		width: 100%;
-		height: 100%;
-	}
-
-	/* 価格バッジ */
-	.price-badge {
-		display: inline-block;
-		padding: 0.2rem 0.65rem;
+		gap: var(--spacing-3);
+		padding: var(--spacing-2) var(--spacing-4);
 		border-radius: var(--radius-full);
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		box-shadow: var(--shadow-card-hover);
+		transform: translateX(-50%);
+	}
+
+	.park-room-hud[hidden] {
+		display: none;
+	}
+
+	.park-room-hud__label {
 		font-size: var(--font-size-sm);
-		font-weight: 700;
-		line-height: 1.4;
+		font-weight: 600;
+		white-space: nowrap;
 	}
 
-	.price-badge--free {
-		background: var(--color-fill);
-		color: var(--color-text);
-	}
-
-	.price-badge--paid {
-		background: var(--color-brand);
-		color: var(--color-on-brand);
-	}
-
-	.work-visual .price-badge {
-		position: absolute;
-		top: var(--spacing-3);
-		right: var(--spacing-3);
-		box-shadow: var(--shadow-card);
-	}
+	/* 館のなか（全画面オーバーレイ） */
 </style>
