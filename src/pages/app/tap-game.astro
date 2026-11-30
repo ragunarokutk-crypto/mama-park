@@ -1,0 +1,177 @@
+---
+import Base from "../../layouts/Base.astro";
+---
+
+<Base
+	title="タップゲーム"
+	description="30びょうのあいだに、出てくるお星さまをどんどんタップ！何こ取れるかな？"
+>
+	<header class="band intro">
+		<div class="frame">
+			<p class="eyebrow">アプリ館</p>
+			<h1 class="intro__title">タップゲーム</h1>
+			<p class="intro__lead">
+				スタートを押したら、30びょうのあいだにお星さまをどんどんタップ！何こ取れるかな？
+			</p>
+			<p><a href="/app" class="arrow-link">← アプリ館にもどる</a></p>
+		</div>
+	</header>
+
+	<section class="band section">
+		<div class="frame game-shell">
+			<div class="game-status" aria-live="polite">
+				<span>のこり時間：<strong id="time">30</strong>びょう</span>
+				<span>取ったお星さま：<strong id="score">0</strong></span>
+			</div>
+			<div class="tap-timer" aria-hidden="true">
+				<div id="timer-bar" class="tap-timer__bar"></div>
+			</div>
+			<div id="field" class="tap-field" aria-label="お星さまが出る場所"></div>
+			<p id="message" class="game-message" aria-live="polite">スタートを押してね！</p>
+			<div class="game-result">
+				<button id="start" type="button" class="btn">スタート！</button>
+			</div>
+		</div>
+	</section>
+</Base>
+
+<style>
+	.game-shell {
+		max-width: 640px;
+	}
+
+	.game-status {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--spacing-4);
+		margin-bottom: var(--spacing-3);
+		font-size: var(--font-size-lg);
+	}
+
+	.tap-timer {
+		height: 10px;
+		margin-bottom: var(--spacing-4);
+		border-radius: var(--radius-full);
+		background: var(--color-fill);
+		overflow: hidden;
+	}
+
+	.tap-timer__bar {
+		height: 100%;
+		width: 100%;
+		border-radius: var(--radius-full);
+		background: var(--color-brand);
+		transition: width 1s linear;
+	}
+
+	.tap-field {
+		position: relative;
+		height: 340px;
+		border-radius: var(--radius-lg);
+		background: var(--color-surface);
+		box-shadow:
+			inset 0 0 0 1px var(--color-border),
+			var(--shadow-card);
+		overflow: hidden;
+	}
+
+	.tap-star {
+		position: absolute;
+		border: 0;
+		background: transparent;
+		font-size: 2.5rem;
+		line-height: 1;
+		cursor: pointer;
+		padding: 4px;
+		animation: pop 0.25s ease-out;
+	}
+
+	@keyframes pop {
+		from {
+			scale: 0.4;
+			opacity: 0;
+		}
+		to {
+			scale: 1;
+			opacity: 1;
+		}
+	}
+
+	.game-message {
+		margin-top: var(--spacing-4);
+		margin-bottom: var(--spacing-5);
+		font-size: var(--font-size-xl);
+		font-weight: 600;
+		text-align: center;
+		min-height: 2rem;
+	}
+
+	.game-result {
+		text-align: center;
+	}
+</style>
+
+<script>
+	const GAME_SECONDS = 30;
+	const field = document.getElementById("field");
+	const timeEl = document.getElementById("time");
+	const scoreEl = document.getElementById("score");
+	const timerBar = document.getElementById("timer-bar");
+	const messageEl = document.getElementById("message");
+	const startBtn = document.getElementById("start");
+
+	let score = 0;
+	let secondsLeft = GAME_SECONDS;
+	let timerId = null;
+	let playing = false;
+
+	function spawnStar() {
+		field.innerHTML = "";
+		const star = document.createElement("button");
+		star.type = "button";
+		star.className = "tap-star";
+		star.textContent = "⭐";
+		star.setAttribute("aria-label", "お星さま");
+		const maxX = Math.max(0, field.clientWidth - 64);
+		const maxY = Math.max(0, field.clientHeight - 64);
+		star.style.left = `${Math.floor(Math.random() * maxX)}px`;
+		star.style.top = `${Math.floor(Math.random() * maxY)}px`;
+		star.addEventListener("click", () => {
+			if (!playing) return;
+			score++;
+			scoreEl.textContent = String(score);
+			spawnStar();
+		});
+		field.appendChild(star);
+	}
+
+	function endGame() {
+		playing = false;
+		clearInterval(timerId);
+		timerId = null;
+		field.innerHTML = "";
+		messageEl.textContent = `おわり！${score}このお星さまを取ったよ！${score >= 20 ? "すごい！スター名人だね🏆" : score >= 10 ? "よくがんばったね😊" : "つぎはもっと取れるよ！"}`;
+		startBtn.textContent = "もういちど あそぶ";
+		startBtn.disabled = false;
+	}
+
+	function startGame() {
+		score = 0;
+		secondsLeft = GAME_SECONDS;
+		playing = true;
+		scoreEl.textContent = "0";
+		timeEl.textContent = String(secondsLeft);
+		timerBar.style.width = "100%";
+		messageEl.textContent = "お星さまをタップ！";
+		startBtn.disabled = true;
+		spawnStar();
+		timerId = setInterval(() => {
+			secondsLeft--;
+			timeEl.textContent = String(Math.max(0, secondsLeft));
+			timerBar.style.width = `${Math.max(0, (secondsLeft / GAME_SECONDS) * 100)}%`;
+			if (secondsLeft <= 0) endGame();
+		}, 1000);
+	}
+
+	startBtn.addEventListener("click", startGame);
+</script>

@@ -1,0 +1,271 @@
+---
+import { getEmDashCollection } from "emdash";
+import Base from "../layouts/Base.astro";
+
+const { entries: articles, cacheHint } = await getEmDashCollection(
+	"note_articles",
+	{ limit: 20 },
+);
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const games = [
+	{
+		href: "/app/kuma-sagashi",
+		emoji: "🐻",
+		title: "くまさん探し",
+		text: "どうぶつさんの中から、かくれているくまさんを見つけよう。10かいちょうせんだよ。",
+	},
+	{
+		href: "/app/oekaki",
+		emoji: "🎨",
+		title: "おえかきパッド",
+		text: "すきな色で、じゆうにおえかきしよう。かいた絵は、ほぞんもできるよ。",
+	},
+	{
+		href: "/app/janken",
+		emoji: "✊",
+		title: "じゃんけん",
+		text: "グー・チョキ・パーで、コンピューターとじゃんけんしよう。何回勝てるかな？",
+	},
+	{
+		href: "/app/tap-game",
+		emoji: "⭐",
+		title: "タップゲーム",
+		text: "30びょうのあいだに、出てくるお星さまをどんどんタップ！何こ取れるかな？",
+	},
+];
+---
+
+<Base
+	title="ママの情報発信パーク"
+	description="子どもが遊べるアプリ館と、ママのための記事の広場。ママ目線で社会課題を自分事に。「知ることから、変わる未来。」"
+>
+	<header class="band intro">
+		<div class="frame park-hero">
+			<p class="eyebrow">ママの情報発信パークへようこそ</p>
+			<h1 class="intro__title">ママの情報発信パーク</h1>
+			<p class="intro__subtitle">知ることから、変わる未来。</p>
+			<p class="intro__lead">
+				子どもが遊べるアプリ館と、ママのための記事の広場がある、小さなテーマパークです。
+				最初は3人のママで始めた「ママの情報発信」。今はひとりで続けています。
+				ママ目線で社会課題を自分事として考え、子育て支援・防災・時短・在宅ワークを発信しています。
+			</p>
+			<div class="park-hero__actions">
+				<a href="/app" class="btn">アプリ館であそぶ</a>
+				<a href="#articles" class="btn btn--ghost">記事の広場を見る</a>
+			</div>
+		</div>
+	</header>
+
+	<section class="band section" aria-labelledby="app-hall">
+		<div class="frame">
+			<div class="section-head">
+				<h2 id="app-hall" class="section-head__title">アプリ館</h2>
+				<a href="/app" class="arrow-link">
+					ぜんぶ見る
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M5 12h14" />
+						<path d="m12 5 7 7-7 7" />
+					</svg>
+				</a>
+			</div>
+			<p class="park-lead">
+				子どもがブラウザでそのまま遊べる、4つのミニゲーム。登録もログインもいりません。
+			</p>
+			<div class="post-grid">
+				{
+					games.map((game) => (
+						<a href={game.href} class="park-card">
+							<span class="park-card__emoji" aria-hidden="true">
+								{game.emoji}
+							</span>
+							<span class="park-card__title">{game.title}</span>
+							<span class="park-card__text">{game.text}</span>
+							<span class="park-card__cta">あそぶ →</span>
+						</a>
+					))
+				}
+			</div>
+		</div>
+	</section>
+
+	<section class="band section" id="articles" aria-labelledby="article-square">
+		<div class="frame">
+			<div class="section-head">
+				<h2 id="article-square" class="section-head__title">記事の広場</h2>
+				<a
+					href="https://note.com/joyous_hound3193"
+					target="_blank"
+					rel="noopener noreferrer"
+					class="arrow-link"
+				>
+					noteでぜんぶ読む
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M5 12h14" />
+						<path d="m12 5 7 7-7 7" />
+					</svg>
+				</a>
+			</div>
+			<p class="park-lead">
+				ママ目線の記事を、noteで公開しています。気になる記事をタップすると、noteのページが開きます。
+			</p>
+			{
+				articles.length === 0 ? (
+					<p>記事の準備中です。もうしばらくお待ちください。</p>
+				) : (
+					<div class="post-grid">
+						{articles.map((article) => (
+							<a
+								href={article.data.url}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="park-card"
+							>
+								{article.data.category && (
+									<span class="chip park-card__chip">
+										{article.data.category}
+									</span>
+								)}
+								<span class="park-card__title">{article.data.title}</span>
+								{article.data.description && (
+									<span class="park-card__text">
+										{article.data.description}
+									</span>
+								)}
+								<span class="park-card__cta">noteで読む →</span>
+							</a>
+						))}
+					</div>
+				)
+			}
+		</div>
+	</section>
+
+	<section class="band section" aria-labelledby="about-park">
+		<div class="frame">
+			<div class="section-head">
+				<h2 id="about-park" class="section-head__title">このパークについて</h2>
+			</div>
+			<p class="park-about">
+				「ママの情報発信」は、育児あるある、時短術、在宅ワークのリアルと、
+				子どもの貧困や防災などの社会課題を、ママ目線で自分事として考えるアカウントです。
+				このパークは、子どもが遊んでいるあいだにママが記事を読める場所があったらいいな、という思いで作りました。
+			</p>
+			<p class="park-about">
+				<a href="https://note.com/joyous_hound3193" target="_blank" rel="noopener noreferrer">
+					note「ママの情報発信」
+				</a>
+				・
+				<a
+					href="https://note.com/joyous_hound3193/m/m7dc990f8cb6f"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					マガジン「ママのほんね日記」
+				</a>
+			</p>
+		</div>
+	</section>
+</Base>
+
+<style>
+	.park-hero {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--spacing-4);
+	}
+
+	.park-hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-3);
+		margin-top: var(--spacing-2);
+	}
+
+	.park-lead {
+		margin-bottom: var(--spacing-6);
+		color: var(--color-text-secondary);
+		max-width: 60ch;
+	}
+
+	.park-card {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--spacing-2);
+		padding: var(--card-padding);
+		border-radius: var(--radius-xl);
+		background: var(--color-surface);
+		box-shadow:
+			inset 0 0 0 1px var(--color-border),
+			var(--shadow-card);
+		color: var(--color-text);
+		text-decoration: none;
+		transition:
+			box-shadow var(--transition-fast),
+			translate var(--transition-fast);
+	}
+
+	.park-card:hover {
+		box-shadow:
+			inset 0 0 0 1px var(--color-border-strong),
+			var(--shadow-card-hover);
+		translate: 0 -2px;
+	}
+
+	.park-card__emoji {
+		font-size: 2.5rem;
+		line-height: 1;
+	}
+
+	.park-card__chip {
+		align-self: flex-start;
+	}
+
+	.park-card__title {
+		font-size: var(--font-size-lg);
+		font-weight: 600;
+		line-height: var(--leading-snug);
+	}
+
+	.park-card__text {
+		font-size: var(--font-size-sm);
+		line-height: var(--leading-relaxed);
+		color: var(--color-text-secondary);
+	}
+
+	.park-card__cta {
+		margin-top: auto;
+		padding-top: var(--spacing-2);
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		color: var(--color-brand);
+	}
+
+	.park-about {
+		max-width: 60ch;
+		color: var(--color-text-secondary);
+		line-height: var(--leading-relaxed);
+	}
+
+	.park-about + .park-about {
+		margin-top: var(--spacing-4);
+	}
+</style>

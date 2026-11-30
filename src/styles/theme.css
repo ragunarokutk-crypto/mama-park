@@ -1,0 +1,15 @@
+/*
+  theme.css -- ママの情報発信パークのテーマ。
+  パステルで、あたたかい色づかい。ブランド色はひとつだけ。
+*/
+
+:root {
+	--color-brand: light-dark(#d96a7e, #e89aa8);
+	--color-brand-hover: light-dark(#c7526a, #f0b3bd);
+	--color-on-brand: light-dark(#ffffff, #3d1f26);
+	--color-bg: light-dark(#fff9f1, #241a17);
+	--color-surface: light-dark(#fffdfa, #2e211c);
+	--color-fill: light-dark(#fdeee1, #3a2a23);
+	--radius-lg: 18px;
+	--radius-xl: 24px;
+}
