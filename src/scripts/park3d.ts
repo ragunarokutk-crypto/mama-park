@@ -10,6 +10,8 @@ interface HallDef {
 	wall: string;
 	roof: string;
 	accent: string;
+	/** 館の正面イラスト（public/assets/park の JPG） */
+	facade: string;
 	position: [number, number, number];
 	rotationY: number;
 }
@@ -22,6 +24,7 @@ const HALLS: HallDef[] = [
 		wall: "#f7c6d3",
 		roof: "#d96a7e",
 		accent: "#c7526a",
+		facade: "/assets/park/hall-app.jpg",
 		position: [-7.5, 0, -7],
 		rotationY: 0.38,
 	},
@@ -32,6 +35,7 @@ const HALLS: HallDef[] = [
 		wall: "#fdeec9",
 		roof: "#e8a94e",
 		accent: "#b97f2a",
+		facade: "/assets/park/hall-notes.jpg",
 		position: [0, 0, -10.5],
 		rotationY: 0,
 	},
@@ -42,6 +46,7 @@ const HALLS: HallDef[] = [
 		wall: "#ddd3f0",
 		roof: "#9b8cd6",
 		accent: "#6f5bb5",
+		facade: "/assets/park/hall-contact.jpg",
 		position: [7.5, 0, -7],
 		rotationY: -0.38,
 	},
@@ -50,33 +55,43 @@ const HALLS: HallDef[] = [
 const HOME_POS = new THREE.Vector3(0, 7.5, 16.5);
 const HOME_TARGET = new THREE.Vector3(0, 2, -4.5);
 
-/** かんばん用のテクスチャ（館名と英語ラベルを描く） */
+/** 館の正面イラスト（public/assets/park の JPG）を読み込む */
+const textureLoader = new THREE.TextureLoader();
+
+function loadFacadeTexture(url: string): THREE.Texture {
+	const tex = textureLoader.load(url);
+	tex.colorSpace = THREE.SRGBColorSpace;
+	tex.anisotropy = 4;
+	return tex;
+}
+
+/** 立てかんばん用のテクスチャ（館名と英語ラベルを描く。板 1.9×1.07 と同じ比率 512×288） */
 function makeSignTexture(nameJa: string, nameEn: string, accent: string): THREE.CanvasTexture {
 	const canvas = document.createElement("canvas");
 	canvas.width = 512;
-	canvas.height = 224;
+	canvas.height = 288;
 	const ctx = canvas.getContext("2d")!;
 	// 背景
 	ctx.fillStyle = "#fffdf6";
 	ctx.beginPath();
-	ctx.roundRect(6, 6, 500, 212, 28);
+	ctx.roundRect(6, 6, 500, 276, 28);
 	ctx.fill();
 	// 枠
 	ctx.strokeStyle = accent;
 	ctx.lineWidth = 10;
 	ctx.beginPath();
-	ctx.roundRect(16, 16, 480, 192, 20);
+	ctx.roundRect(16, 16, 480, 256, 20);
 	ctx.stroke();
 	// 館名
 	ctx.fillStyle = "#4a3230";
-	ctx.font = "700 84px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+	ctx.font = "700 82px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
-	ctx.fillText(nameJa, 256, 96);
+	ctx.fillText(nameJa, 256, 118);
 	// 英語ラベル
 	ctx.fillStyle = accent;
-	ctx.font = "700 40px 'JetBrains Mono', monospace";
-	ctx.fillText(nameEn.split("").join(" "), 256, 172);
+	ctx.font = "700 38px 'JetBrains Mono', monospace";
+	ctx.fillText(nameEn.split("").join(" "), 256, 208);
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
 	texture.anisotropy = 4;
@@ -91,11 +106,7 @@ function buildHall(def: HallDef): THREE.Group {
 	const wallMat = new THREE.MeshStandardMaterial({ color: def.wall, roughness: 0.9 });
 	const roofMat = new THREE.MeshStandardMaterial({ color: def.roof, roughness: 0.85 });
 	const woodMat = new THREE.MeshStandardMaterial({ color: "#8a6a4f", roughness: 0.9 });
-	const lightMat = new THREE.MeshStandardMaterial({
-		color: "#ffe3a1",
-		emissive: "#ffca6a",
-		emissiveIntensity: 0.9,
-	});
+	const creamMat = new THREE.MeshStandardMaterial({ color: "#fffdf6", roughness: 0.85 });
 
 	// 土台
 	const plinth = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 4.2), woodMat);
@@ -104,52 +115,50 @@ function buildHall(def: HallDef): THREE.Group {
 	plinth.receiveShadow = true;
 	group.add(plinth);
 
-	// 壁
-	const walls = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3, 3.6), wallMat);
+	// 壁（正面だけイラストのファサード。壁 4.4×3.0 と画像 1920×1280 の比率はほぼ同じなので伸びない。
+	// ドアや窓はイラストの中に描かれているので、3Dのドア・窓は付けない）
+	const facadeMat = new THREE.MeshStandardMaterial({
+		map: loadFacadeTexture(def.facade),
+		roughness: 0.9,
+	});
+	const walls = new THREE.Mesh(
+		new THREE.BoxGeometry(4.4, 3, 3.6),
+		[wallMat, wallMat, wallMat, wallMat, facadeMat, wallMat],
+	);
 	walls.position.y = 1.85;
 	walls.castShadow = true;
 	walls.receiveShadow = true;
 	group.add(walls);
 
-	// 屋根（四角すい）
-	const roof = new THREE.Mesh(new THREE.ConeGeometry(3.9, 1.9, 4), roofMat);
-	roof.position.y = 4.3;
+	// 屋根（四角すい・低め。イラストにも屋根が描かれているので、3Dの屋根は控えめに）
+	const roof = new THREE.Mesh(new THREE.ConeGeometry(3.9, 1.3, 4), roofMat);
+	roof.position.y = 4.0;
 	roof.rotation.y = Math.PI / 4;
 	roof.castShadow = true;
 	group.add(roof);
 
-	// ドア
-	const door = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 2.1), woodMat);
-	door.position.set(0, 1.35, 1.82);
-	group.add(door);
-	const doorKnob = new THREE.Mesh(
-		new THREE.SphereGeometry(0.07, 12, 12),
-		new THREE.MeshStandardMaterial({ color: "#ffd98a", metalness: 0.6, roughness: 0.4 }),
-	);
-	doorKnob.position.set(0.4, 1.35, 1.86);
-	group.add(doorKnob);
-
-	// 窓（あたたかい光）
-	for (const x of [-1.45, 1.45]) {
-		const win = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), lightMat);
-		win.position.set(x, 2.1, 1.82);
-		group.add(win);
+	// 立てかんばん（参道側に置く。イラストの正面を隠さないよう、壁の前ではなく横に立てる）
+	const sign = new THREE.Group();
+	sign.position.set(2.4, 0, 2.45);
+	sign.rotation.y = -0.3;
+	const legGeo = new THREE.BoxGeometry(0.09, 0.5, 0.09);
+	for (const x of [-0.7, 0.7]) {
+		const leg = new THREE.Mesh(legGeo, woodMat);
+		leg.position.set(x, 0.25, 0);
+		leg.castShadow = true;
+		sign.add(leg);
 	}
-
-	// かんばん
-	const sign = new THREE.Mesh(
-		new THREE.BoxGeometry(3.5, 1.5, 0.18),
-		new THREE.MeshStandardMaterial({ color: "#fffdf6", roughness: 0.85 }),
+	const signFaceMat = new THREE.MeshBasicMaterial({
+		map: makeSignTexture(def.name, def.en, def.accent),
+	});
+	const board = new THREE.Mesh(
+		new THREE.BoxGeometry(1.9, 1.07, 0.1),
+		[creamMat, creamMat, creamMat, creamMat, signFaceMat, creamMat],
 	);
-	sign.position.set(0, 3.15, 1.85);
-	sign.castShadow = true;
+	board.position.y = 0.99;
+	board.castShadow = true;
+	sign.add(board);
 	group.add(sign);
-	const signFace = new THREE.Mesh(
-		new THREE.PlaneGeometry(3.4, 1.42),
-		new THREE.MeshBasicMaterial({ map: makeSignTexture(def.name, def.en, def.accent) }),
-	);
-	signFace.position.set(0, 3.15, 1.95);
-	group.add(signFace);
 
 	group.traverse((obj) => {
 		obj.userData.hall = def.id;

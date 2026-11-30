@@ -51,6 +51,15 @@ const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 
 >
 	<header class="band intro">
 		<div class="frame park-hero">
+			<figure class="park-hero__visual">
+				<img
+					src="/assets/park/hero-park.jpg"
+					alt="桜の参道を提灯の灯りのなか歩くママと小さな子ども。奥に3つのパステル色の館が見える"
+					width="1920"
+					height="1280"
+					fetchpriority="high"
+				/>
+			</figure>
 			<p class="eyebrow">ママの情報発信パークへようこそ</p>
 			<h1 class="intro__title">ママの情報発信パーク</h1>
 			<p class="intro__subtitle">知ることから、変わる未来。</p>
@@ -92,21 +101,14 @@ const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 
 	<!-- アプリ館のなか -->
 	<section class="hall-overlay" id="hall-app" aria-labelledby="hall-app-title" hidden>
 		<div class="frame hall-inner">
-			<svg class="hall-visual" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-				<defs>
-					<linearGradient id="hv-app" x1="0" y1="0" x2="1" y2="1">
-						<stop offset="0" stop-color="#fbe3e8" />
-						<stop offset="1" stop-color="#f9c9d4" />
-					</linearGradient>
-				</defs>
-				<rect width="800" height="300" fill="url(#hv-app)" />
-				<circle cx="640" cy="70" r="46" fill="#ffd98a" />
-				<circle cx="150" cy="90" r="34" fill="#f7a8b8" opacity="0.85" />
-				<circle cx="230" cy="60" r="24" fill="#fffdf6" opacity="0.9" />
-				<circle cx="560" cy="200" r="40" fill="#fffdf6" opacity="0.75" />
-				<polygon points="400,90 412,122 446,124 420,144 429,178 400,160 371,178 380,144 354,124 388,122" fill="#e8a94e" />
-				<ellipse cx="400" cy="262" rx="330" ry="26" fill="#e59aa8" opacity="0.45" />
-			</svg>
+			<img
+				class="hall-visual"
+				src="/assets/park/hall-app.jpg"
+				alt="アプリ館の正面。ピンク色の屋根に星やおもちゃが飾られた、かわいいゲームの館"
+				width="1920"
+				height="1280"
+				loading="lazy"
+			/>
 			<p class="hall-eyebrow">PLAY</p>
 			<h2 id="hall-app-title" class="hall-title">アプリ館</h2>
 			<p class="park-lead">
@@ -142,22 +144,14 @@ const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 
 	<!-- 読み物館のなか -->
 	<section class="hall-overlay" id="hall-notes" aria-labelledby="hall-notes-title" hidden>
 		<div class="frame hall-inner">
-			<svg class="hall-visual" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-				<defs>
-					<linearGradient id="hv-notes" x1="0" y1="0" x2="1" y2="1">
-						<stop offset="0" stop-color="#fdf3d8" />
-						<stop offset="1" stop-color="#f7ddab" />
-					</linearGradient>
-				</defs>
-				<rect width="800" height="300" fill="url(#hv-notes)" />
-				<circle cx="150" cy="80" r="44" fill="#ffd98a" />
-				<rect x="430" y="150" width="220" height="42" rx="8" fill="#d96a7e" />
-				<rect x="450" y="108" width="200" height="42" rx="8" fill="#7fb069" />
-				<rect x="470" y="66" width="180" height="42" rx="8" fill="#9b8cd6" />
-				<rect x="470" y="66" width="14" height="42" fill="#fffdf6" opacity="0.7" />
-				<circle cx="210" cy="210" r="30" fill="#fffdf6" opacity="0.8" />
-				<ellipse cx="400" cy="262" rx="330" ry="26" fill="#e8c88f" opacity="0.45" />
-			</svg>
+			<img
+				class="hall-visual"
+				src="/assets/park/hall-notes.jpg"
+				alt="読み物館の正面。本棚のあかりがあたたかい、クリーム色の和風の読書の館"
+				width="1920"
+				height="1280"
+				loading="lazy"
+			/>
 			<p class="hall-eyebrow">NOTES</p>
 			<h2 id="hall-notes-title" class="hall-title">読み物館</h2>
 			<p class="park-lead">
@@ -221,23 +215,14 @@ const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 
 	<!-- 奥の院のなか -->
 	<section class="hall-overlay" id="hall-contact" aria-labelledby="hall-contact-title" hidden>
 		<div class="frame hall-inner">
-			<svg class="hall-visual" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-				<defs>
-					<linearGradient id="hv-contact" x1="0" y1="0" x2="1" y2="1">
-						<stop offset="0" stop-color="#ece7f8" />
-						<stop offset="1" stop-color="#d9cef0" />
-					</linearGradient>
-				</defs>
-				<rect width="800" height="300" fill="url(#hv-contact)" />
-				<circle cx="640" cy="80" r="42" fill="#fffdf6" />
-				<circle cx="626" cy="72" r="36" fill="#d9cef0" />
-				<rect x="330" y="60" width="140" height="18" rx="6" fill="#8a6a8f" />
-				<rect x="350" y="92" width="100" height="14" rx="6" fill="#8a6a8f" />
-				<rect x="338" y="106" width="16" height="120" rx="6" fill="#8a6a8f" />
-				<rect x="446" y="106" width="16" height="120" rx="6" fill="#8a6a8f" />
-				<rect x="400" y="150" width="46" height="76" rx="6" fill="#d96a7e" opacity="0.85" />
-				<ellipse cx="400" cy="262" rx="330" ry="26" fill="#b9a8d6" opacity="0.45" />
-			</svg>
+			<img
+				class="hall-visual"
+				src="/assets/park/hall-contact.jpg"
+				alt="奥の院の正面。石段の上に建つ、薄紫色の屋根と提灯の小さなお社"
+				width="1920"
+				height="1280"
+				loading="lazy"
+			/>
 			<p class="hall-eyebrow">CONTACT</p>
 			<h2 id="hall-contact-title" class="hall-title">奥の院</h2>
 			<p class="park-lead">
@@ -293,6 +278,19 @@ const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 
 		flex-direction: column;
 		align-items: flex-start;
 		gap: var(--spacing-4);
+	}
+
+	.park-hero__visual {
+		margin: 0;
+	}
+
+	.park-hero__visual img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: var(--radius-xl);
+		border: 1px solid var(--color-border);
+		box-shadow: var(--shadow-card);
 	}
 
 	.park-hero__actions {
@@ -373,9 +371,8 @@ const bookIcon = `<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M6 8 Q20 
 		width: 100%;
 		height: auto;
 		border-radius: var(--radius-xl);
-		box-shadow:
-			inset 0 0 0 1px var(--color-border),
-			var(--shadow-card);
+		border: 1px solid var(--color-border);
+		box-shadow: var(--shadow-card);
 		margin-bottom: var(--spacing-5);
 	}
 
