@@ -14,6 +14,10 @@ interface HallDef {
 	facade: string;
 	position: [number, number, number];
 	rotationY: number;
+	/** 立てかんばんの横位置（+で館の右側、-で左側。外側の館は内側＝参道側に立てる） */
+	signX: number;
+	/** 立てかんばんの向き */
+	signRot: number;
 }
 
 const HALLS: HallDef[] = [
@@ -25,8 +29,10 @@ const HALLS: HallDef[] = [
 		roof: "#d96a7e",
 		accent: "#c7526a",
 		facade: "/assets/park/hall-app.jpg",
-		position: [-7.5, 0, -7],
+		position: [-6.4, 0, -7],
 		rotationY: 0.38,
+		signX: 2.4,
+		signRot: -0.3,
 	},
 	{
 		id: "notes",
@@ -38,6 +44,8 @@ const HALLS: HallDef[] = [
 		facade: "/assets/park/hall-notes.jpg",
 		position: [0, 0, -10.5],
 		rotationY: 0,
+		signX: 2.4,
+		signRot: -0.3,
 	},
 	{
 		id: "contact",
@@ -47,13 +55,24 @@ const HALLS: HallDef[] = [
 		roof: "#9b8cd6",
 		accent: "#6f5bb5",
 		facade: "/assets/park/hall-contact.jpg",
-		position: [7.5, 0, -7],
+		position: [6.4, 0, -7],
 		rotationY: -0.38,
+		signX: -2.4,
+		signRot: 0.3,
 	},
 ];
 
-const HOME_POS = new THREE.Vector3(0, 7.5, 16.5);
-const HOME_TARGET = new THREE.Vector3(0, 2, -4.5);
+const HOME_POS = new THREE.Vector3(0, 8, 20);
+const HOME_TARGET = new THREE.Vector3(0, 2, -5);
+
+/** 画面が細いほど視野を広げ、どの幅でも3館と看板が画角に入るようにする */
+function fovForAspect(aspect: number): number {
+	if (aspect >= 1.6) return 55;
+	if (aspect >= 1.2) return 58;
+	if (aspect >= 0.9) return 64;
+	if (aspect >= 0.7) return 70;
+	return 76;
+}
 
 /** 館の正面イラスト（public/assets/park の JPG）を読み込む */
 const textureLoader = new THREE.TextureLoader();
@@ -137,10 +156,11 @@ function buildHall(def: HallDef): THREE.Group {
 	roof.castShadow = true;
 	group.add(roof);
 
-	// 立てかんばん（参道側に置く。イラストの正面を隠さないよう、壁の前ではなく横に立てる）
+	// 立てかんばん（参道側に置く。イラストの正面を隠さないよう、壁の前ではなく横に立てる。
+	// 外側の館は signX が負＝内側（参道側）なので、初期視点でも画角から外れない）
 	const sign = new THREE.Group();
-	sign.position.set(2.4, 0, 2.45);
-	sign.rotation.y = -0.3;
+	sign.position.set(def.signX, 0, 2.45);
+	sign.rotation.y = def.signRot;
 	const legGeo = new THREE.BoxGeometry(0.09, 0.5, 0.09);
 	for (const x of [-0.7, 0.7]) {
 		const leg = new THREE.Mesh(legGeo, woodMat);
@@ -159,6 +179,41 @@ function buildHall(def: HallDef): THREE.Group {
 	board.castShadow = true;
 	sign.add(board);
 	group.add(sign);
+
+	// 横・裏の飾り（正面ファサードは触らない。裏ドアは付けない）
+	// 横窓（両側）：クリームの枠＋あたたかい光のガラス
+	const windowGlassMat = new THREE.MeshStandardMaterial({
+		color: "#ffe9a8",
+		emissive: "#ffca6a",
+		emissiveIntensity: 0.35,
+		roughness: 0.6,
+	});
+	for (const side of [-1, 1]) {
+		const frame = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.98, 0.78), creamMat);
+		frame.position.set(side * 2.21, 2.05, 0.2);
+		group.add(frame);
+		const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.82, 0.62), windowGlassMat);
+		glass.position.set(side * 2.25, 2.05, 0.2);
+		group.add(glass);
+	}
+	// 裏の丸窓（枠＋ガラス、裏向き）
+	const roundFrame = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), creamMat);
+	roundFrame.position.set(0, 2.6, -1.81);
+	roundFrame.rotation.y = Math.PI;
+	group.add(roundFrame);
+	const roundGlass = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), windowGlassMat);
+	roundGlass.position.set(0, 2.6, -1.83);
+	roundGlass.rotation.y = Math.PI;
+	group.add(roundGlass);
+	// 裏の植え込み（両すみ）
+	const bushMat = new THREE.MeshStandardMaterial({ color: "#8fbf7f", roughness: 1 });
+	for (const x of [-1.8, 1.8]) {
+		const bush = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), bushMat);
+		bush.position.set(x, 0.38, -2.35);
+		bush.scale.y = 0.8;
+		bush.castShadow = true;
+		group.add(bush);
+	}
 
 	group.traverse((obj) => {
 		obj.userData.hall = def.id;
@@ -266,9 +321,9 @@ export function initPark(): void {
 
 	const scene = new THREE.Scene();
 	scene.background = new THREE.Color("#ffeef0");
-	scene.fog = new THREE.Fog(new THREE.Color("#ffeef0"), 30, 62);
+	scene.fog = new THREE.Fog(new THREE.Color("#ffeef0"), 38, 85);
 
-	const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
+	const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120);
 	camera.position.copy(HOME_POS);
 
 	const controls = new OrbitControls(camera, renderer.domElement);
@@ -277,7 +332,7 @@ export function initPark(): void {
 	controls.dampingFactor = 0.08;
 	controls.enablePan = false;
 	controls.minDistance = 6;
-	controls.maxDistance = 26;
+	controls.maxDistance = 30;
 	controls.maxPolarAngle = 1.45;
 	controls.minPolarAngle = 0.35;
 
@@ -402,12 +457,13 @@ export function initPark(): void {
 		scene.add(cloud);
 	}
 
-	// サイズ調整
+	// サイズ調整（画面の幅に合わせて視野も変える。細い画面でも3館と看板が入る）
 	function resize() {
 		const w = mount.clientWidth || 1;
 		const h = mount.clientHeight || 1;
 		renderer.setSize(w, h, false);
 		camera.aspect = w / h;
+		camera.fov = fovForAspect(camera.aspect);
 		camera.updateProjectionMatrix();
 	}
 	resize();
