@@ -90,6 +90,14 @@ export const WALL_TOP = PLINTH_H + WALL_H; // 3.35
 export const DOOR_W = 1.2;
 export const DOOR_H = 2.2;
 export const EYE_Y = 1.7;
+/** 入館直後に立つ位置（館ローカルz。正面=+z）。
+ *  ドアを入ってすぐの位置にする。棚までの距離を稼ぐことで、アプリ館の
+ *  ゲームカード4枚が入館直後の1画面に収まる。机・読書机の衝突判定
+ *  （膨らみ後の z1 はアプリ館 1.03、読み物館 1.20）の外、かつ
+ *  部屋クランプ（z <= 1.42）と正面の壁の内面（z=1.5）の内側に入る 1.3 を選んだ。
+ *  部屋の中央は机が占めているため、ドア際より奥にスポーンを置くと
+ *  家具の膨らみ矩形の中に入って押し出されてしまう。 */
+export const INSIDE_OFFSET = 1.3;
 export const HOME_POS = new THREE.Vector3(0, 8, 20);
 export const HOME_TARGET = new THREE.Vector3(0, 2, -5);
 
@@ -297,7 +305,7 @@ export function enterWaypoints(def: HallDef, from: THREE.Vector3): THREE.Vector3
 	const fwd = hallForward(def);
 	const door = pos.clone().addScaledVector(fwd, WALL_D / 2);
 	const approach = pos.clone().addScaledVector(fwd, WALL_D / 2 + 3);
-	const inside = pos.clone().addScaledVector(fwd, -0.3);
+	const inside = pos.clone().addScaledVector(fwd, INSIDE_OFFSET);
 	const pts: THREE.Vector3[] = [
 		from.clone(),
 		new THREE.Vector3(0, EYE_Y, 12),
@@ -320,7 +328,7 @@ export function exitWaypoints(def: HallDef): THREE.Vector3[] {
 	const fwd = hallForward(def);
 	const door = pos.clone().addScaledVector(fwd, WALL_D / 2);
 	const approach = pos.clone().addScaledVector(fwd, WALL_D / 2 + 3);
-	const inside = pos.clone().addScaledVector(fwd, -0.3);
+	const inside = pos.clone().addScaledVector(fwd, INSIDE_OFFSET);
 	return [
 		inside.clone().setY(EYE_Y),
 		door.clone().setY(EYE_Y),
@@ -885,7 +893,12 @@ function buildInterior(
 			leg.position.set(x, 0.6, z);
 			g.add(leg);
 		}
-		const xs = [-0.85, -0.28, 0.28, 0.85];
+		// カードの間隔は少しだけ詰める（外側の端を ±1.10 → ±1.07 に）。
+		// スポーンがドア際（z=1.3）に下がったことで縦幅（aspect 0.6）でも
+		// 4枚が収まるが、外側のカードの端が画面端ぎりぎりになるため、
+		// 間隔を 0.03m だけ詰めて余裕を確保する。カード同士の隙間は
+		// 0.04〜0.05m 残るので、棚に並んだ本のように見分けはつく。
+		const xs = [-0.82, -0.27, 0.27, 0.82];
 		items.slice(0, 4).forEach((item, i) => {
 			const card = buildDisplayCard(item, def.accent);
 			card.position.set(xs[i], 1.38, -1.28);
@@ -1434,7 +1447,7 @@ export function initPark(): void {
 		const def = HALLS.find((h) => h.id === id)!;
 		const hall = built.get(id)!;
 		const inside = new THREE.Vector3(...def.position)
-			.addScaledVector(hallForward(def), -0.3)
+			.addScaledVector(hallForward(def), INSIDE_OFFSET)
 			.setY(EYE_Y);
 		camera.position.copy(inside);
 		yaw = def.rotationY;
