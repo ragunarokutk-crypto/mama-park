@@ -8,6 +8,13 @@
 		{
 			"binding": "DB",
 			"database_name": "mama-park",
+			"database_id": "87d46ee5-b497-4d77-b80b-f4c022566165",
+		},
+	],
+	"kv_namespaces": [
+		{
+			"binding": "SESSION",
+			"id": "536c6251d24d4ea0af1966a6f0cdf799",
 		},
 	],
 	// Co-editing rooms, one Durable Object per entry being edited
