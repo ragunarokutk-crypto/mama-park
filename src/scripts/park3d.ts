@@ -205,6 +205,8 @@ export interface ParkItem {
 	url: string;
 	badge: string;
 	kind?: "game" | "article" | "contact";
+	/** ゲームID・記事slug・連絡先ID。館内パネルを開くための識別子 */
+	id?: string;
 }
 
 /** 室内の展示カードの表面（タイトル＋バッジを描く） */
@@ -732,6 +734,7 @@ function buildDisplayCard(item: ParkItem, accent: string): THREE.Group {
 	card.userData.url = item.url;
 	card.userData.title = item.title;
 	card.userData.kind = item.kind ?? "article";
+	card.userData.itemId = item.id ?? "";
 	g.add(card);
 	// 台座（カードが倒れないよう下に敷く板）
 	const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.16), edgeMat);
@@ -1161,17 +1164,27 @@ export function initPark(): void {
 	const mount = document.getElementById("park-3d");
 	if (!mount) return;
 
-	// WebGLが使えない場合は、3Dパークの代わりに本物の行き先（ゲーム一覧・note）へ案内する。
-	// 館のなかをHTMLで再現することはしない（張りぼてにしないため）
+	// WebGLが使えない場合は、3Dパークの代わりに本物の行き先（note・X）へ案内する。
+	// 館のなかをHTMLで再現することはしない（張りぼてにしないため）。
+	// dataset.fallback は、ページ側の表示ウォッチドッグが二重に案内を出さないための印。
 	let renderer: THREE.WebGLRenderer;
 	try {
 		renderer = new THREE.WebGLRenderer({ antialias: true });
 	} catch {
+		mount.dataset.fallback = "webgl";
 		mount.innerHTML =
-			'<p class="park-3d__fallback">3Dパークを表示できませんでした。下のボタンからゲーム一覧・noteに進めます。</p>';
+			'<p class="park-3d__fallback">3Dパークを表示できませんでした。このブラウザではWebGLが使えないため、ゲームは遊べません。記事はnoteで読めます。 <a href="https://note.com/joyous_hound3193" target="_blank" rel="noopener noreferrer">note「ママの情報発信」</a></p>';
 		wireFallbackLinks();
 		return;
 	}
+	// WebGLコンテキストを失ったときも、空の箱のままにせず案内を出す
+	renderer.domElement.addEventListener("webglcontextlost", (e) => {
+		e.preventDefault();
+		mount.dataset.fallback = "webgl";
+		mount.innerHTML =
+			'<p class="park-3d__fallback">3Dパークの表示が中断されました。ページを再読み込みしてください。記事はnoteで読めます。 <a href="https://note.com/joyous_hound3193" target="_blank" rel="noopener noreferrer">note「ママの情報発信」</a></p>';
+		wireFallbackLinks();
+	});
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1384,6 +1397,25 @@ export function initPark(): void {
 	const keys = new Set<string>();
 	const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+	// 館内パネル（park-panels.ts）が開いているあいだは、WASD・矢印キーでの
+	// 移動と Escape での退館を止める。パネル側が Escape を先に受け取って閉じる。
+	let panelOpen = false;
+	window.addEventListener("park:panel-opened", () => {
+		panelOpen = true;
+		keys.clear();
+	});
+	window.addEventListener("park:panel-closed", () => {
+		panelOpen = false;
+	});
+
+	// 現在いる館（ディープリンクのパネル開示が読む。入館・退館で更新する）
+	function setCurrentHall(id: HallId | null) {
+		(window as unknown as { __parkHall?: HallId | null }).__parkHall = id;
+	}
+	function dispatchHallEvent(name: "park:hall-entered" | "park:hall-exited", id: HallId) {
+		window.dispatchEvent(new CustomEvent(name, { detail: { id } }));
+	}
+
 	const hint = document.getElementById("park-3d-hint");
 	const hud = document.getElementById("park-room-hud");
 	const hudLabel = document.getElementById("park-room-hud-label");
@@ -1460,6 +1492,8 @@ export function initPark(): void {
 		document.body.style.overflow = "hidden";
 		showRoomHud(def);
 		setHint("ドラッグで見まわす ・ WASDで歩く ・ カードをタップで開く ・ ドアで出る");
+		setCurrentHall(id);
+		dispatchHallEvent("park:hall-entered", id);
 		if (history.replaceState) history.replaceState(null, "", `#hall-${id}`);
 	}
 
@@ -1497,6 +1531,8 @@ export function initPark(): void {
 				applyRoomRotation();
 				doorTarget = 1.75;
 				setHint("ドラッグで見まわす ・ WASDで歩く ・ カードをタップで開く ・ ドアで出る");
+				setCurrentHall(def.id);
+				dispatchHallEvent("park:hall-entered", def.id);
 			},
 			true,
 		);
@@ -1520,6 +1556,8 @@ export function initPark(): void {
 				currentDef = null;
 				doorTarget = 0;
 				setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をクリックではいる");
+				setCurrentHall(null);
+				dispatchHallEvent("park:hall-exited", def.id);
 				return;
 			}
 			// すでにドア際まで歩いているときは「室内」への後戻りポイントを省く
@@ -1544,6 +1582,8 @@ export function initPark(): void {
 						currentBuilt = null;
 					currentDef = null;
 					setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をクリックではいる");
+					setCurrentHall(null);
+					dispatchHallEvent("park:hall-exited", def.id);
 				},
 				false,
 			);
@@ -1587,11 +1627,24 @@ export function initPark(): void {
 		} else if (mode === "room" && currentBuilt) {
 			const cardHits = raycaster.intersectObjects(currentBuilt.cards, true);
 			if (cardHits.length > 0) {
-				const url = findAncestorData(cardHits[0].object, "url") as string | undefined;
+				// カードは別ページへ行かず、館内パネルを開く。
+				// パネル側（park-panels.ts）が CustomEvent を受け取って開く。
 				const kind = findAncestorData(cardHits[0].object, "kind") as string | undefined;
-				if (url) {
-					if (kind === "game") window.location.href = url;
-					else window.open(url, "_blank", "noopener,noreferrer");
+				const itemId = findAncestorData(cardHits[0].object, "itemId") as
+					| string
+					| undefined;
+				if (kind === "game" && itemId) {
+					window.dispatchEvent(
+						new CustomEvent("park:open-game", { detail: { id: itemId } }),
+					);
+				} else if (kind === "article" && itemId) {
+					window.dispatchEvent(
+						new CustomEvent("park:open-article", { detail: { slug: itemId } }),
+					);
+				} else if (kind === "contact" && itemId) {
+					window.dispatchEvent(
+						new CustomEvent("park:open-contact", { detail: { id: itemId } }),
+					);
 				}
 				return;
 			}
@@ -1676,7 +1729,8 @@ export function initPark(): void {
 		btn.addEventListener("click", onExitButton);
 	}
 	document.addEventListener("keydown", (e) => {
-		if (e.key === "Escape" && mode === "room") onExitButton();
+		if (e.key === "Escape" && mode === "room" && !panelOpen) onExitButton();
+		if (panelOpen) return;
 		if (
 			["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key) &&
 			(mode === "orbit" || mode === "room")
@@ -1687,7 +1741,13 @@ export function initPark(): void {
 	});
 	document.addEventListener("keyup", (e) => keys.delete(e.code));
 
-	// ハッシュで直接入館（/#hall-app など、旧 #articles は読み物館）
+	// ハッシュで直接入館（/#hall-app など、旧 #articles は読み物館）。
+	// クエリでも入館できる（/?hall=app&game=kuma-sagashi など）。
+	// game/article だけの場合は、館を推測して入る（game→アプリ館、article→読み物館）。
+	const params = new URLSearchParams(window.location.search);
+	const paramHall = params.get("hall");
+	const paramGame = params.get("game");
+	const paramArticle = params.get("article");
 	const hash = window.location.hash.replace("#", "");
 	const hashMap: Record<string, HallId> = {
 		"hall-app": "app",
@@ -1696,8 +1756,17 @@ export function initPark(): void {
 		articles: "notes",
 		app: "app",
 	};
-	if (hashMap[hash]) {
-		enterHall(hashMap[hash]);
+	const hallByParam: Record<string, HallId> = {
+		app: "app",
+		notes: "notes",
+		contact: "contact",
+	};
+	const directHall =
+		(paramHall && hallByParam[paramHall]) ||
+		hashMap[hash] ||
+		(paramGame ? "app" : paramArticle ? "notes" : undefined);
+	if (directHall) {
+		enterHall(directHall);
 	}
 
 	// ---- 描画ループ ----
@@ -1753,24 +1822,27 @@ export function initPark(): void {
 			}
 			controls.update();
 		} else if (mode === "room" && currentBuilt) {
-			const speed = 2.2 * dt;
-			const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-			const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-			const move = new THREE.Vector3();
-			if (keys.has("KeyW") || keys.has("ArrowUp")) move.add(fwd);
-			if (keys.has("KeyS") || keys.has("ArrowDown")) move.sub(fwd);
-			if (keys.has("KeyD") || keys.has("ArrowRight")) move.add(right);
-			if (keys.has("KeyA") || keys.has("ArrowLeft")) move.sub(right);
-			if (move.lengthSq() > 0) {
-				move.normalize().multiplyScalar(speed);
-				camera.position.add(move);
-				camera.position.copy(clampRoomPosition(currentBuilt.group, camera.position));
-				// 家具（テーブル・カウンター）にめり込まない
-				const local = currentBuilt.group.worldToLocal(camera.position.clone());
-				if (currentDef) collideObstacles(local, ROOM_OBSTACLES[currentDef.id]);
-				camera.position.copy(currentBuilt.group.localToWorld(local));
-				// ドアまで歩いたら外に出る
-				if (local.z > 1.38 && Math.abs(local.x) < 0.7) exitHall();
+			// 館内パネルが開いているあいだは、WASD・矢印キーでの移動を止める
+			if (!panelOpen) {
+				const speed = 2.2 * dt;
+				const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+				const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+				const move = new THREE.Vector3();
+				if (keys.has("KeyW") || keys.has("ArrowUp")) move.add(fwd);
+				if (keys.has("KeyS") || keys.has("ArrowDown")) move.sub(fwd);
+				if (keys.has("KeyD") || keys.has("ArrowRight")) move.add(right);
+				if (keys.has("KeyA") || keys.has("ArrowLeft")) move.sub(right);
+				if (move.lengthSq() > 0) {
+					move.normalize().multiplyScalar(speed);
+					camera.position.add(move);
+					camera.position.copy(clampRoomPosition(currentBuilt.group, camera.position));
+					// 家具（テーブル・カウンター）にめり込まない
+					const local = currentBuilt.group.worldToLocal(camera.position.clone());
+					if (currentDef) collideObstacles(local, ROOM_OBSTACLES[currentDef.id]);
+					camera.position.copy(currentBuilt.group.localToWorld(local));
+					// ドアまで歩いたら外に出る
+					if (local.z > 1.38 && Math.abs(local.x) < 0.7) exitHall();
+				}
 			}
 			applyRoomRotation();
 		}
@@ -1793,29 +1865,13 @@ export function initPark(): void {
 	animate();
 }
 
-/** WebGLが使えないとき：入館ボタンは本物の行き先（ゲーム一覧・note）へのリンクにする。
-    館のなかをHTMLで再現することはしない（張りぼてにしないため）。 */
+/** WebGLが使えないとき：入館ボタンは3Dの代わりの案内（#park-3d の表示）へ誘導する。
+    ゲームはWebGLなしでは遊べないため、/app への行き先は作らない。
+    記事は note、連絡は X へ。館のなかをHTMLで再現することはしない（張りぼてにしないため）。 */
 function wireFallbackLinks() {
-	const dest: Record<HallId, { url: string; external: boolean }> = {
-		app: { url: "/app", external: false },
-		notes: { url: "https://note.com/joyous_hound3193", external: true },
-		contact: { url: "https://note.com/joyous_hound3193", external: true },
-	};
-	const go = (id: HallId) => {
-		const d = dest[id];
-		if (d.external) window.open(d.url, "_blank", "noopener,noreferrer");
-		else window.location.href = d.url;
-	};
 	for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-enter-hall]")) {
-		btn.addEventListener("click", () => go(btn.dataset.enterHall as HallId));
+		btn.addEventListener("click", () => {
+			document.getElementById("park-3d")?.scrollIntoView({ behavior: "smooth", block: "center" });
+		});
 	}
-	const hash = window.location.hash.replace("#", "");
-	const hashMap: Record<string, HallId> = {
-		"hall-app": "app",
-		"hall-notes": "notes",
-		"hall-contact": "contact",
-		articles: "notes",
-		app: "app",
-	};
-	if (hashMap[hash]) go(hashMap[hash]);
 }

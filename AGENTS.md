@@ -46,6 +46,33 @@ This template ships with `.mcp.json`, `.cursor/mcp.json`, and `.vscode/mcp.json`
 
 A blog with posts, pages, categories, tags, full-text search, and RSS. Designed for personal writing, technical writing, indie newsletters, and anything where the writing is the product. Neutral editorial aesthetic: a framed layout with hairline rails, white cards on an off-white canvas, Inter with JetBrains Mono labels, and real article structure with bylines and reading time.
 
+## Park (3D) — everything happens inside the single 3D world on `/`
+
+- `src/scripts/park3d.ts` — the Three.js park: real architecture (walls with
+  openings, gabled roofs, porches, interiors), walking, WASD, collision.
+  Cards inside halls do NOT navigate: clicking one dispatches a CustomEvent
+  (`park:open-game` / `park:open-article` / `park:open-contact`).
+  `INSIDE_OFFSET = 1.3` keeps all 4 game cards in view on entry — do not change it
+  without re-running `tmp/verify-app-cards.mjs`.
+- `src/scripts/park-panels.ts` — the in-hall overlay panels (game / reading /
+  contact). Listens for the park events, mounts games, renders article bodies,
+  closes on ✕ / backdrop / Escape (capture phase, so Escape never exits the hall
+  while a panel is open). Deep links: `/?hall=app&game=kuma-sagashi`,
+  `/?hall=notes&article=shien-seido` (auto-opens after entering the hall, once).
+- `src/scripts/games/*.ts` — the 4 mini-games as mountable modules
+  (`mount(root): () => void`, scoped CSS under `.pg-game--*`). The old
+  `src/pages/app/*.astro` pages are gone; `/app` and `/app/*` are 302 redirects
+  into the 3D world.
+- `src/data/note-articles.json` — full public text of the 11 note articles
+  (paid ones: free part only, `paid: true`). Static file by design: the EmDash
+  `note_articles` collection is still the source for card titles/URLs, but
+  bodies live here because production D1's seed is already applied and
+  re-seeding is fragile. `src/pages/note-articles/[slug].astro` redirects
+  search results (`/note-articles/{slug}`) into the 3D world.
+- WebGL fallback: if the renderer can't start or the context is lost, the mount
+  shows a message + note link (never a fake HTML hall). An 8s watchdog inline
+  script in `index.astro` covers the case where the module itself fails to load.
+
 ## Pages
 
 | Page        | Path               | What it shows                                                                                                                  |

@@ -1,12 +1,23 @@
 ---
 import { getEmDashCollection } from "emdash";
 import Base from "../layouts/Base.astro";
+import articleBodies from "../data/note-articles.json";
 
 const { entries: articles, cacheHint } = await getEmDashCollection(
 	"note_articles",
 	{ limit: 20 },
 );
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+/** 記事本文（静的データ）。slug（= EmDashのentry.id）で引く。 */
+const bodiesBySlug = new Map(
+	(articleBodies as Array<{
+		slug: string;
+		paid: boolean;
+		linkOnly: boolean;
+		body: string[];
+	}>).map((a) => [a.slug, a]),
+);
 
 /** 有料¥300の記事（noteのURLで判定） */
 const PAID_URLS = new Set([
@@ -17,25 +28,29 @@ const PAID_URLS = new Set([
 
 const games = [
 	{
-		href: "/app/kuma-sagashi",
+		id: "kuma-sagashi",
+		href: "/?hall=app&game=kuma-sagashi",
 		title: "くまさん探し",
 		text: "どうぶつさんの中から、かくれているくまさんを見つけよう。10かいちょうせんだよ。",
 		icon: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="17" cy="17" r="10" fill="#d96a7e"/><circle cx="47" cy="17" r="10" fill="#d96a7e"/><circle cx="17" cy="17" r="5" fill="#f7c6d3"/><circle cx="47" cy="17" r="5" fill="#f7c6d3"/><circle cx="32" cy="36" r="22" fill="#d96a7e"/><ellipse cx="32" cy="43" rx="10" ry="7.5" fill="#fff3e6"/><circle cx="25" cy="32" r="2.6" fill="#4a3230"/><circle cx="39" cy="32" r="2.6" fill="#4a3230"/></svg>`,
 	},
 	{
-		href: "/app/oekaki",
+		id: "oekaki",
+		href: "/?hall=app&game=oekaki",
 		title: "おえかきパッド",
 		text: "すきな色で、じゆうにおえかきしよう。かいた絵は、ほぞんもできるよ。",
 		icon: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="24" fill="#e8a94e"/><circle cx="22" cy="26" r="5" fill="#fff3e6"/><circle cx="40" cy="24" r="5" fill="#d96a7e"/><circle cx="44" cy="38" r="5" fill="#7fb069"/><circle cx="26" cy="42" r="5" fill="#9b8cd6"/><circle cx="32" cy="34" r="5" fill="#fff3e6"/></svg>`,
 	},
 	{
-		href: "/app/janken",
+		id: "janken",
+		href: "/?hall=app&game=janken",
 		title: "じゃんけん",
 		text: "グー・チョキ・パーで、コンピューターとじゃんけんしよう。何回勝てるかな？",
 		icon: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="22" width="40" height="30" rx="12" fill="#e8a94e"/><circle cx="20" cy="20" r="6.5" fill="#e8a94e"/><circle cx="32" cy="17" r="6.5" fill="#e8a94e"/><circle cx="44" cy="20" r="6.5" fill="#e8a94e"/><circle cx="24" cy="38" r="2.4" fill="#4a3230"/><circle cx="40" cy="38" r="2.4" fill="#4a3230"/></svg>`,
 	},
 	{
-		href: "/app/tap-game",
+		id: "tap-game",
+		href: "/?hall=app&game=tap-game",
 		title: "タップゲーム",
 		text: "30びょうのあいだに、出てくるお星さまをどんどんタップ！何こ取れるかな？",
 		icon: `<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,6 39.5,24 59,24.5 44,36.5 49.5,55 32,44.5 14.5,55 20,36.5 5,24.5 24.5,24" fill="#ffd98a" stroke="#e8a94e" stroke-width="2" stroke-linejoin="round"/></svg>`,
@@ -95,10 +110,10 @@ const games = [
 				<button type="button" class="btn" data-enter-hall="contact">奥の院に入る</button>
 			</div>
 			<p class="park-alt">
-				3Dが表示されないときは、<a href="/app">ゲーム一覧</a>や<a
+				3Dが表示されないときは、ページを再読み込みするか、WebGLが使えるブラウザで開いてください。記事は<a
 					href="https://note.com/joyous_hound3193"
 					target="_blank"
-					rel="noopener noreferrer">note「ママの情報発信」</a>からどうぞ。
+					rel="noopener noreferrer">note「ママの情報発信」</a>でも読めます。
 			</p>
 		</div>
 	</section>
@@ -109,31 +124,57 @@ const games = [
 		<button type="button" class="btn" data-exit-hall>← パークに戻る</button>
 	</div>
 
-	<!-- 3Dの室内で使う商品データ（サーバー側の記事・ゲームと同じ内容） -->
+	<!-- 3Dの室内で使う商品データ（サーバー側の記事・ゲームと同じ内容）。
+	     記事は本文（body）まで含む。館内パネルがここから読む。 -->
 	<div id="park-data" hidden>
 		{JSON.stringify({
-			games: games.map((g) => ({ title: g.title, url: g.href, badge: "無料" })),
-			articles: articles.map((a) => ({
-				title: a.data.title,
-				url: a.data.url,
-				badge: PAID_URLS.has(a.data.url) ? "¥300" : "無料記事",
-			})),
+			games: games.map((g) => ({ id: g.id, title: g.title, url: g.href, badge: "無料" })),
+			articles: articles.map((a) => {
+				const body = bodiesBySlug.get(a.id);
+				return {
+					slug: a.id,
+					title: a.data.title,
+					url: a.data.url,
+					badge: PAID_URLS.has(a.data.url) || body?.paid ? "¥300" : "無料記事",
+					category: a.data.category ?? "",
+					description: a.data.description ?? "",
+					paid: body?.paid ?? PAID_URLS.has(a.data.url),
+					linkOnly: body?.linkOnly ?? true,
+					body: body?.body ?? [],
+				};
+			}),
 			contacts: [
 				{
+					id: "note",
 					title: "note「ママの情報発信」",
 					url: "https://note.com/joyous_hound3193",
 					badge: "公開中",
 				},
-				{ title: "X @C61tT9i8G05572", url: "https://x.com/C61tT9i8G05572", badge: "公開中" },
+				{ id: "x", title: "X @C61tT9i8G05572", url: "https://x.com/C61tT9i8G05572", badge: "公開中" },
 			],
 		})}
 	</div>
+
+	<!-- 3Dの表示ウォッチドッグ：モジュールが読み込めずキャンバスが出ないとき、
+	     空の箱のままにせず案内を出す（WebGL不可のときは park3d.ts 側が案内する） -->
+	<script is:inline>
+		setTimeout(function () {
+			var mount = document.getElementById("park-3d");
+			if (mount && !mount.querySelector("canvas") && !mount.dataset.fallback) {
+				mount.dataset.fallback = "watchdog";
+				mount.innerHTML =
+					'<p class="park-3d__fallback">3Dパークを表示できませんでした。ページを再読み込みしてください。記事はnoteで読めます。 <a href="https://note.com/joyous_hound3193" target="_blank" rel="noopener noreferrer">note「ママの情報発信」</a></p>';
+			}
+		}, 8000);
+	</script>
 
 </Base>
 
 <script>
 	import { initPark } from "../scripts/park3d.ts";
+	import { initPanels } from "../scripts/park-panels.ts";
 	initPark();
+	initPanels();
 </script>
 
 <style>

@@ -1,0 +1,12 @@
+---
+// note記事の検索結果などの行き先。記事は3Dの読み物館の中で読む。
+// 旧URL（EmDashの urlPattern /note-articles/{slug}）もここへ来る。
+import articleBodies from "../../data/note-articles.json";
+
+const { slug } = Astro.params;
+const found = (articleBodies as Array<{ slug: string }>).some((a) => a.slug === slug);
+return Astro.redirect(
+	found ? `/?hall=notes&article=${slug}` : "/?hall=notes",
+	302,
+);
+---
