@@ -81,7 +81,7 @@ A blog with posts, pages, categories, tags, full-text search, and RSS. Designed 
   (`mount(root): () => void`, scoped CSS under `.pg-game--*`). The old
   `src/pages/app/*.astro` pages are gone; `/app` and `/app/*` are 302 redirects
   into the 3D world.
-- `src/data/note-articles.json` — full public text of the 11 note articles
+- `src/data/note-articles.json` — full public text of the 12 note articles
   (paid ones: free part only, `paid: true`). Static file by design: the EmDash
   `note_articles` collection is still the source for card titles/URLs, but
   bodies live here because production D1's seed is already applied and

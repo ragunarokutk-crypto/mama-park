@@ -1,0 +1,14 @@
+---
+// /note_articles/<slug>（アンダースコア）も3Dの読み物館へ。
+// ヘッダー検索（LiveSearch）は既定で /<collection>/<slug> のURLを作るため、
+// note_articles の結果がここへ来て404になっていた。Base.astro の routeMap で
+// 深いリンクに直したが、念のためこの経路もリダイレクトする（別ページは作らない）。
+import articleBodies from "../../data/note-articles.json";
+
+const { slug } = Astro.params;
+const found = (articleBodies as Array<{ slug: string }>).some((a) => a.slug === slug);
+return Astro.redirect(
+	found ? `/?hall=notes&article=${slug}` : "/?hall=notes",
+	302,
+);
+---

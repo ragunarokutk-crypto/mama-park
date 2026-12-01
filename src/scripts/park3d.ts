@@ -207,6 +207,8 @@ export interface ParkItem {
 	kind?: "game" | "article" | "contact" | "diet";
 	/** ゲームID・記事slug・連絡先ID。館内パネルを開くための識別子 */
 	id?: string;
+	/** 記事のslug。park-dataの記事は slug で来る（id は付かない）ため、id が無ければこちらを識別子にする */
+	slug?: string;
 }
 
 /** 室内の展示カードの表面（タイトル＋バッジを描く） */
@@ -734,7 +736,7 @@ function buildDisplayCard(item: ParkItem, accent: string): THREE.Group {
 	card.userData.url = item.url;
 	card.userData.title = item.title;
 	card.userData.kind = item.kind ?? "article";
-	card.userData.itemId = item.id ?? "";
+	card.userData.itemId = item.id ?? item.slug ?? "";
 	g.add(card);
 	// 台座（カードが倒れないよう下に敷く板）
 	const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.16), edgeMat);
@@ -833,9 +835,10 @@ function buildInterior(
 
 	// 館ごとの展示レイアウト
 	if (def.id === "notes") {
-		// 読み物館：11枚の記事カードを背面の棚2段に並べる
+		// 読み物館：12枚の記事カードを背面の棚2段に並べる（上段6枚＋下段6枚）。
+		// 12本目の記事が増えたとき枠が11しかなく、12枚目のカードが置けなかった。
 		const topXs = [-1.35, -0.81, -0.27, 0.27, 0.81, 1.35];
-		const bottomXs = [-1.08, -0.54, 0, 0.54, 1.08];
+		const bottomXs = [-1.35, -0.81, -0.27, 0.27, 0.81, 1.35];
 		const rows: Array<{ xs: number[]; shelfY: number }> = [
 			{ xs: topXs, shelfY: 2.15 },
 			{ xs: bottomXs, shelfY: 1.35 },
@@ -1197,6 +1200,9 @@ export function initPark(): void {
 		wireFallbackLinks();
 	});
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+	// 描画バッファが一瞬空になるとマウントの背景色が見える。空の地平線の色に
+	// しておき、ピンク一色のフラッシュに見えないようにする。
+	renderer.setClearColor(0xfff3e6);
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1306,7 +1312,13 @@ export function initPark(): void {
 		const raw =
 			def.id === "app" ? data.games : def.id === "notes" ? data.articles : data.contacts;
 		const kind = def.id === "app" ? "game" : def.id === "notes" ? "article" : "contact";
-		const items: ParkItem[] = raw.map((item) => ({ ...item, kind: item.kind ?? kind }));
+		const items: ParkItem[] = raw.map((item) => ({
+			...item,
+			kind: item.kind ?? kind,
+			// 記事は park-data に slug しか無い。id が無ければ slug を識別子にする
+			// （無いと itemId が空になり、記事カードのクリックが無反応になる）。
+			id: item.id ?? item.slug,
+		}));
 		const hall = buildHall(def, items);
 		built.set(def.id, hall);
 		scene.add(hall.group);

@@ -140,6 +140,9 @@ const games = [
 				const body = bodiesBySlug.get(a.id);
 				return {
 					slug: a.id,
+					// 3D側は item.id を識別子にする。slug だけだと記事カードの
+					// itemId が空になり、クリックが無反応になる。
+					id: a.id,
 					title: a.data.title,
 					url: a.data.url,
 					badge: PAID_URLS.has(a.data.url) || body?.paid ? "¥300" : "無料記事",
@@ -256,7 +259,8 @@ const games = [
 		box-shadow:
 			inset 0 0 0 1px var(--color-border),
 			var(--shadow-card);
-		background: #ffeef0;
+		/* 描画が一瞬途切れたときにピンク一色に見えないよう、空の地平線の色に。 */
+		background: #fff3e6;
 	}
 
 	@media (max-width: 640px) {

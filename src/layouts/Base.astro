@@ -61,7 +61,13 @@ const titleIncludesSiteName =
 const fullTitle = titleIncludesSiteName ? title : `${title} — ${siteTitle}`;
 
 const menu = menuResult.data;
-const menuItems = menu?.items ?? [];
+// D1のメニュー表示名は旧名「アプリ館」のまま残っていることがある（seed.jsonは
+// 遊び館に直したが、production D1は再シード前のため）。表示名はここで正規化し、
+// D1のラベルに依存しないようにする（ヘッダー・フッター両方に効く）。
+const menuItems = (menu?.items ?? []).map((item) => ({
+	...item,
+	label: item.label === "アプリ館" ? "遊び館" : item.label,
+}));
 
 // Build public page context for plugin contributions
 // SEO data is passed here and rendered securely by EmDashHead
@@ -199,6 +205,8 @@ const year = new Date().getFullYear();
 							><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"
 							></path></svg
 						>
+						{/* note_articles の検索結果は3Dの読み物館へ。既定だと
+						    /note_articles/<slug> になり404になるため routeMap で直す。 */}
 						<LiveSearch
 							placeholder="Search"
 							class="site-search__field"
@@ -206,6 +214,7 @@ const year = new Date().getFullYear();
 							resultsClass="site-search-results"
 							resultClass="site-search-result"
 							collections={["posts", "pages", "note_articles"]}
+							routeMap={{ note_articles: "/?hall=notes&article=:slug" }}
 						/>
 						<kbd class="site-search__kbd" aria-hidden="true"
 							><span dir="ltr">⌘K</span></kbd

@@ -28,6 +28,7 @@
     "@astrojs/check": "^0.9.10",
     "@cloudflare/workers-types": "^5.20260820.1",
     "@types/three": "^0.187.0",
+    "happy-dom": "^21.0.4",
     "lightningcss": "^1.33.0",
     "wrangler": "^4.125.0"
   }
