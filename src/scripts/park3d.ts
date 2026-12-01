@@ -35,7 +35,7 @@ export interface HallDef {
 export const HALLS: HallDef[] = [
 	{
 		id: "app",
-		name: "アプリ館",
+		name: "遊び館",
 		wall: "#f7c6d3",
 		roof: "#d96a7e",
 		accent: "#c7526a",
@@ -91,9 +91,9 @@ export const DOOR_W = 1.2;
 export const DOOR_H = 2.2;
 export const EYE_Y = 1.7;
 /** 入館直後に立つ位置（館ローカルz。正面=+z）。
- *  ドアを入ってすぐの位置にする。棚までの距離を稼ぐことで、アプリ館の
+ *  ドアを入ってすぐの位置にする。棚までの距離を稼ぐことで、遊び館の
  *  ゲームカード4枚が入館直後の1画面に収まる。机・読書机の衝突判定
- *  （膨らみ後の z1 はアプリ館 1.03、読み物館 1.20）の外、かつ
+ *  （膨らみ後の z1 は遊び館 1.03、読み物館 1.20）の外、かつ
  *  部屋クランプ（z <= 1.42）と正面の壁の内面（z=1.5）の内側に入る 1.3 を選んだ。
  *  部屋の中央は机が占めているため、ドア際より奥にスポーンを置くと
  *  家具の膨らみ矩形の中に入って押し出されてしまう。 */
@@ -204,7 +204,7 @@ export interface ParkItem {
 	title: string;
 	url: string;
 	badge: string;
-	kind?: "game" | "article" | "contact";
+	kind?: "game" | "article" | "contact" | "diet";
 	/** ゲームID・記事slug・連絡先ID。館内パネルを開くための識別子 */
 	id?: string;
 }
@@ -508,7 +508,7 @@ function buildGableRoof(
 
 	// 館ごとの屋根の個性
 	if (def.roofStyle === "steep") {
-		// アプリ館：棟の両端に金の星の飾り
+		// 遊び館：棟の両端に金の星の飾り
 		const starGeo = new THREE.ExtrudeGeometry(starShape(0.22, 0.09), {
 			depth: 0.08,
 			bevelEnabled: false,
@@ -878,7 +878,7 @@ function buildInterior(
 			g.add(book);
 		}
 	} else if (def.id === "app") {
-		// アプリ館：4つのゲームカードは背面の棚の下段に並べる。
+		// 遊び館：4つのゲームカードは背面の棚の下段に並べる。
 		// 以前は中央の机（入館スポーンの後ろ側）に置いていたため、入った瞬間の
 		// 視界に1枚も入らず、机の衝突判定＋部屋クランプで脇も通れなかった。
 		// 読み物館と同じく、入ってすぐ目の前の棚に目線の高さで並べる。
@@ -936,12 +936,23 @@ function buildInterior(
 			g.add(leg);
 		}
 		const xs = [-0.35, 0.35];
-		items.slice(0, 2).forEach((item, i) => {
-			const card = buildDisplayCard(item, def.accent);
-			card.position.set(xs[i], 1.03, -1.15);
-			g.add(card);
-			cards.push(card);
-		});
+		items
+			.filter((item) => item.kind !== "diet")
+			.slice(0, 2)
+			.forEach((item, i) => {
+				const card = buildDisplayCard(item, def.accent);
+				card.position.set(xs[i], 1.03, -1.15);
+				g.add(card);
+				cards.push(card);
+			});
+		// ダイエットアプリ：背面の棚の下段に1枚（連絡先カードとは別枠）
+		const dietItem = items.find((item) => item.kind === "diet");
+		if (dietItem) {
+			const dietCard = buildDisplayCard(dietItem, def.accent);
+			dietCard.position.set(0, 1.38, -1.28);
+			g.add(dietCard);
+			cards.push(dietCard);
+		}
 	}
 
 	return { group: g, cards };
@@ -1295,7 +1306,7 @@ export function initPark(): void {
 		const raw =
 			def.id === "app" ? data.games : def.id === "notes" ? data.articles : data.contacts;
 		const kind = def.id === "app" ? "game" : def.id === "notes" ? "article" : "contact";
-		const items: ParkItem[] = raw.map((item) => ({ ...item, kind }));
+		const items: ParkItem[] = raw.map((item) => ({ ...item, kind: item.kind ?? kind }));
 		const hall = buildHall(def, items);
 		built.set(def.id, hall);
 		scene.add(hall.group);
@@ -1555,7 +1566,7 @@ export function initPark(): void {
 				currentBuilt = null;
 				currentDef = null;
 				doorTarget = 0;
-				setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をクリックではいる");
+				setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をタップ／クリックではいる");
 				setCurrentHall(null);
 				dispatchHallEvent("park:hall-exited", def.id);
 				return;
@@ -1581,7 +1592,7 @@ export function initPark(): void {
 					controls.target.copy(HOME_TARGET);
 						currentBuilt = null;
 					currentDef = null;
-					setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をクリックではいる");
+					setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をタップ／クリックではいる");
 					setCurrentHall(null);
 					dispatchHallEvent("park:hall-exited", def.id);
 				},
@@ -1620,9 +1631,17 @@ export function initPark(): void {
 		raycaster.setFromCamera(pointer, camera);
 		if (mode === "orbit") {
 			const hits = raycaster.intersectObjects(scene.children, true);
-			const hall = hits.find((h) => h.object.userData.hall)?.object.userData.hall as
-				| HallId
-				| undefined;
+			// 当たり判定は祖先までたどる（建物のどの面・看板・ドアを
+			// タップしても入館できるように。子メッシュ自体に hall が
+			// なくても拾う）。
+			let hall: HallId | undefined;
+			for (const h of hits) {
+				const v = findAncestorData(h.object, "hall");
+				if (typeof v === "string") {
+					hall = v as HallId;
+					break;
+				}
+			}
 			if (hall) enterHall(hall);
 		} else if (mode === "room" && currentBuilt) {
 			const cardHits = raycaster.intersectObjects(currentBuilt.cards, true);
@@ -1645,6 +1664,10 @@ export function initPark(): void {
 					window.dispatchEvent(
 						new CustomEvent("park:open-contact", { detail: { id: itemId } }),
 					);
+				} else if (kind === "diet" && itemId) {
+					window.dispatchEvent(
+						new CustomEvent("park:open-diet", { detail: { id: itemId } }),
+					);
 				}
 				return;
 			}
@@ -1663,15 +1686,20 @@ export function initPark(): void {
 		raycaster.setFromCamera(pointer, camera);
 		if (mode === "orbit") {
 			const hits = raycaster.intersectObjects(scene.children, true);
-			const hall = hits.find((h) => h.object.userData.hall)?.object.userData.hall as
-				| HallId
-				| undefined;
+			let hall: HallId | undefined;
+			for (const h of hits) {
+				const v = findAncestorData(h.object, "hall");
+				if (typeof v === "string") {
+					hall = v as HallId;
+					break;
+				}
+			}
 			renderer.domElement.style.cursor = hall ? "pointer" : "grab";
 			if (hall) {
 				const def = HALLS.find((h) => h.id === hall)!;
-				setHint(`「${def.name}」— クリックではいる`);
+				setHint(`「${def.name}」— タップ／クリックではいる`);
 			} else {
-				setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をクリックではいる");
+				setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をタップ／クリックではいる");
 			}
 		} else if (mode === "room" && currentBuilt) {
 			const cardHits = raycaster.intersectObjects(currentBuilt.cards, true);
@@ -1712,7 +1740,10 @@ export function initPark(): void {
 	window.addEventListener("pointerup", (e) => {
 		const wasDragging = dragging;
 		dragging = false;
-		if (wasDragging && Math.hypot(e.clientX - downX, e.clientY - downY) <= 6) {
+		// 指でのタップはマウスよりぶれやすい。しきい値が狭いとタップが
+		// ドラッグと誤認されて入館できないため、タッチでは広げる。
+		const tapThreshold = e.pointerType === "touch" ? 14 : 6;
+		if (wasDragging && Math.hypot(e.clientX - downX, e.clientY - downY) <= tapThreshold) {
 			handleClick(e);
 		}
 	});
@@ -1743,7 +1774,7 @@ export function initPark(): void {
 
 	// ハッシュで直接入館（/#hall-app など、旧 #articles は読み物館）。
 	// クエリでも入館できる（/?hall=app&game=kuma-sagashi など）。
-	// game/article だけの場合は、館を推測して入る（game→アプリ館、article→読み物館）。
+	// game/article だけの場合は、館を推測して入る（game→遊び館、article→読み物館）。
 	const params = new URLSearchParams(window.location.search);
 	const paramHall = params.get("hall");
 	const paramGame = params.get("game");

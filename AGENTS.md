@@ -54,6 +54,24 @@ A blog with posts, pages, categories, tags, full-text search, and RSS. Designed 
   (`park:open-game` / `park:open-article` / `park:open-contact`).
   `INSIDE_OFFSET = 1.3` keeps all 4 game cards in view on entry — do not change it
   without re-running `tmp/verify-app-cards.mjs`.
+- Hall names: the app hall's display name is 遊び館 (renamed from アプリ館
+  2026-12-01 on Matsuo's feedback). Internal id `app`, `?hall=app`, `/app`
+  redirects stay unchanged for compatibility. The seed menu label was renamed
+  too, but production D1's menu still carries the old label until the admin
+  UI or a re-seed updates it.
+- Tap entry: taps are distinguished from drags by pointer movement (touch
+  14px, mouse 6px — a finger tap drifts more than a mouse click, and the old
+  6px threshold dropped taps). Hall hit-testing walks ancestors, so tapping
+  any face, sign, or door of a hall enters it. HTML enter buttons
+  (`[data-enter-hall]`) enter directly.
+- `src/scripts/diet.ts` — 産後ダイエット v1（奥の院の館内パネル、2026-12-01
+  松尾さんの要望）。悩み別（脚やせ・おなかやせ・全身引き締め・産後骨盤ケア）
+  の毎日5分ガイド付きルーティン＋タイマー、月カレンダーのタップ記録、食事の
+  記録と簡易アドバイス。動画なし（「動画ではなくガイド付きルーティン」と正直に
+  明記）、決済なし、記録は localStorage（ブラウザごと、サーバー同期なし）。
+  奥の院の背面棚下段に「産後ダイエット」カード（kind `"diet"`）があり、
+  クリックで `park:open-diet` を開く（`park-panels.ts` の `openDiet` が
+  `mountDiet` を呼ぶ）。
 - `src/scripts/park-panels.ts` — the in-hall overlay panels (game / reading /
   contact). Listens for the park events, mounts games, renders article bodies,
   closes on ✕ / backdrop / Escape (capture phase, so Escape never exits the hall

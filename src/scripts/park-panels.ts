@@ -3,6 +3,7 @@
 // park3d.ts からは CustomEvent（park:open-game / park:open-article / park:open-contact）
 // で呼ばれ、開閉は park:panel-opened / park:panel-closed で park3d.ts へ知らせる。
 import { GAME_MODULES, type GameModule } from "./games/index.js";
+import { mountDiet } from "./diet.js";
 
 export interface ParkArticle {
 	slug: string;
@@ -30,7 +31,7 @@ interface ParkData {
 }
 
 const HALL_META = {
-	app: { name: "アプリ館", accent: "#c7526a" },
+	app: { name: "遊び館", accent: "#c7526a" },
 	notes: { name: "読み物館", accent: "#b97f2a" },
 	contact: { name: "奥の院", accent: "#6f5bb5" },
 } as const;
@@ -214,7 +215,7 @@ export function initPanels(): void {
 			"app",
 			mod.title,
 			`<p class="park-panel__intro"></p><div class="park-game pg-game--${id}"></div>`,
-			`<span class="park-panel__note-link">アプリ館のゲームです。登録もログインもいりません。</span>
+			`<span class="park-panel__note-link">遊び館のゲームです。登録もログインもいりません。</span>
 			 <button type="button" class="btn btn--ghost" data-park-close>ゲームをやめる</button>`,
 		);
 		(body.querySelector(".park-panel__intro") as HTMLElement).textContent = mod.intro;
@@ -264,6 +265,18 @@ export function initPanels(): void {
 		openPanel("contact", contact.title, bodyHtml, footHtml);
 	}
 
+	function openDiet(): void {
+		const body = openPanel(
+			"contact",
+			"産後ダイエット",
+			`<p class="park-panel__intro">1日5分、あなたの悩みに合わせたガイド付きルーティンと、やった日の記録・食事の記録ができます。動画ではなくガイド付きルーティンです。</p><div class="park-diet"></div>`,
+			`<span class="park-panel__note-link">奥の院のダイエットです。登録もログインもいりません。</span>
+			 <button type="button" class="btn btn--ghost" data-park-close>奥の院に戻る</button>`,
+		);
+		const mount = body.querySelector(".park-diet") as HTMLElement;
+		destroyGame = mountDiet(mount);
+	}
+
 	// park3d.ts からの開館イベント
 	window.addEventListener("park:open-game", (e) => {
 		openGame((e as CustomEvent<{ id: string }>).detail.id);
@@ -273,6 +286,9 @@ export function initPanels(): void {
 	});
 	window.addEventListener("park:open-contact", (e) => {
 		openContact((e as CustomEvent<{ id: string }>).detail.id);
+	});
+	window.addEventListener("park:open-diet", () => {
+		openDiet();
 	});
 	// 退館したらパネルも閉じる
 	window.addEventListener("park:hall-exited", () => closePanel());

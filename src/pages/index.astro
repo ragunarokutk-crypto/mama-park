@@ -62,7 +62,7 @@ const games = [
 
 <Base
 	title="ママの情報発信パーク"
-	description="子どもが遊べるアプリ館と、ママのための記事の広場。ママ目線で社会課題を自分事に。「知ることから、変わる未来。」"
+	description="子どもが遊べる遊び館と、ママのための記事の広場。ママ目線で社会課題を自分事に。「知ることから、変わる未来。」"
 >
 	<header class="band intro">
 		<div class="frame park-hero">
@@ -79,7 +79,7 @@ const games = [
 			<h1 class="intro__title">ママの情報発信パーク</h1>
 			<p class="intro__subtitle">知ることから、変わる未来。</p>
 			<p class="intro__lead">
-				子どもが遊べるアプリ館と、ママのための記事の広場がある、小さなテーマパークです。
+				子どもが遊べる遊び館と、ママのための記事の広場がある、小さなテーマパークです。
 				最初は3人のママで始めた「ママの情報発信」。今はひとりで続けています。
 				ママ目線で社会課題を自分事として考え、子育て支援・防災・時短・在宅ワークを発信しています。
 			</p>
@@ -99,14 +99,14 @@ const games = [
 				<span class="eyebrow" aria-hidden="true">SANDŌ</span>
 			</div>
 			<p class="park-lead">
-				3つの館が並ぶ参道です。ドラッグで見まわし、WASDキーでも歩けます。気になる館をクリックすると、歩いて中に入れます。
+				3つの館が並ぶ参道です。ドラッグで見まわし、WASDキーでも歩けます。気になる館をタップ／クリックすると、歩いて中に入れます。
 			</p>
-			<div id="park-3d" class="park-3d" role="application" aria-label="3Dパーク。ドラッグで見まわし、WASDで歩き、館をクリックすると中に入れます。"></div>
+			<div id="park-3d" class="park-3d" role="application" aria-label="3Dパーク。ドラッグで見まわし、WASDで歩き、館をタップ／クリックすると中に入れます。"></div>
 			<p id="park-3d-hint" class="park-3d__hint" aria-live="polite">
-				ドラッグで見まわす ・ WASDで歩く ・ 館をクリックではいる
+				ドラッグで見まわす ・ WASDで歩く ・ 館をタップ／クリックではいる
 			</p>
 			<div class="park-enter">
-				<button type="button" class="btn" data-enter-hall="app">アプリ館に入る</button>
+				<button type="button" class="btn" data-enter-hall="app">遊び館に入る</button>
 				<button type="button" class="btn" data-enter-hall="notes">読み物館に入る</button>
 				<button type="button" class="btn" data-enter-hall="contact">奥の院に入る</button>
 			</div>
@@ -121,7 +121,7 @@ const games = [
 
 	<!-- 室内にいるときの操作バー -->
 	<div id="park-room-hud" class="park-room-hud" hidden>
-		<span id="park-room-hud-label" class="park-room-hud__label">アプリ館の中</span>
+		<span id="park-room-hud-label" class="park-room-hud__label">遊び館の中</span>
 		<button type="button" class="btn" data-exit-hall>← パークに戻る</button>
 	</div>
 
@@ -152,6 +152,13 @@ const games = [
 					badge: "公開中",
 				},
 				{ id: "x", title: "X @C61tT9i8G05572", url: "https://x.com/C61tT9i8G05572", badge: "公開中" },
+				{
+					id: "diet",
+					title: "産後ダイエット",
+					url: "/?hall=contact",
+					badge: "無料",
+					kind: "diet",
+				},
 			],
 		})}
 	</div>
