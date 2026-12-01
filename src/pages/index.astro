@@ -64,44 +64,21 @@ const games = [
 	title="ママの情報発信パーク"
 	description="子どもが遊べる遊び館と、ママのための記事の広場。ママ目線で社会課題を自分事に。「知ることから、変わる未来。」"
 >
-	<header class="band intro">
-		<div class="frame park-hero">
-			<figure class="park-hero__visual">
-				<img
-					src="/assets/park/hero-park.jpg"
-					alt="桜の参道を提灯の灯りのなか歩くママと小さな子ども。奥に3つのパステル色の館が見える"
-					width="1920"
-					height="1280"
-					fetchpriority="high"
-				/>
-			</figure>
+	<header class="band park-top">
+		<div class="frame park-top__inner">
 			<p class="eyebrow">ママの情報発信パークへようこそ</p>
-			<h1 class="intro__title">ママの情報発信パーク</h1>
-			<p class="intro__subtitle">知ることから、変わる未来。</p>
-			<p class="intro__lead">
+			<h1 class="park-top__title">ママの情報発信パーク</h1>
+			<p class="park-top__subtitle">知ることから、変わる未来。</p>
+			<p class="park-top__lead">
 				子どもが遊べる遊び館と、ママのための記事の広場がある、小さなテーマパークです。
-				最初は3人のママで始めた「ママの情報発信」。今はひとりで続けています。
-				ママ目線で社会課題を自分事として考え、子育て支援・防災・時短・在宅ワークを発信しています。
 			</p>
-			<div class="park-hero__actions">
-				<a href="#park" class="btn">パークを歩く</a>
-				<button type="button" class="btn btn--ghost" data-enter-hall="notes">
-					読み物館に入る
-				</button>
-			</div>
 		</div>
 	</header>
 
-	<section class="band section" id="park" aria-labelledby="park-title">
+	<section class="band park-section" id="park" aria-label="3Dパーク・参道">
 		<div class="frame">
-			<div class="section-head">
-				<h2 id="park-title" class="section-head__title">参道</h2>
-				<span class="eyebrow" aria-hidden="true">SANDŌ</span>
-			</div>
-			<p class="park-lead">
-				3つの館が並ぶ参道です。ドラッグで見まわし、WASDキーでも歩けます。気になる館をタップ／クリックすると、歩いて中に入れます。
-			</p>
 			<div id="park-3d" class="park-3d" role="application" aria-label="3Dパーク。ドラッグで見まわし、WASDで歩き、館をタップ／クリックすると中に入れます。"></div>
+			<noscript><p class="park-3d__fallback">3Dパークを表示するにはJavaScriptが必要です。記事はnoteで読めます。 <a href="https://note.com/joyous_hound3193" target="_blank" rel="noopener noreferrer">note「ママの情報発信」</a></p></noscript>
 			<p id="park-3d-hint" class="park-3d__hint" aria-live="polite">
 				ドラッグで見まわす ・ WASDで歩く ・ 館をタップ／クリックではいる
 			</p>
@@ -116,6 +93,35 @@ const games = [
 					target="_blank"
 					rel="noopener noreferrer">note「ママの情報発信」</a>でも読めます。
 			</p>
+		</div>
+	</section>
+
+	<section class="band section" id="about" aria-labelledby="about-title">
+		<div class="frame park-about">
+			<figure class="park-about__visual">
+				<img
+					src="/assets/park/hero-park.jpg"
+					alt="桜の参道を提灯の灯りのなか歩くママと小さな子ども。奥に3つのパステル色の館が見える"
+					width="1920"
+					height="1280"
+					loading="lazy"
+				/>
+			</figure>
+			<div class="park-about__text">
+				<h2 id="about-title" class="section-head__title">このパークについて</h2>
+				<p class="intro__lead">
+					最初は3人のママで始めた「ママの情報発信」。今はひとりで続けています。
+					ママ目線で社会課題を自分事として考え、子育て支援・防災・時短・在宅ワークを発信しています。
+				</p>
+				<div class="park-about__actions">
+					<button type="button" class="btn" data-enter-hall="notes">
+						読み物館に入る
+					</button>
+					<button type="button" class="btn btn--ghost" data-enter-hall="app">
+						遊び館に入る
+					</button>
+				</div>
+			</div>
 		</div>
 	</section>
 
@@ -186,50 +192,78 @@ const games = [
 </script>
 
 <style>
-	.park-hero {
+	/* 3Dをファーストビューに：タイトルはコンパクトに、ヒーロー画像は下の紹介へ。
+	   旧レイアウトではヒーロー画像が画面いっぱいに出て3Dが下に隠れ、
+	   「3Dじゃない」と見えた。タイトル＋3Dキャンバスが最初の画面に収まること。 */
+	.park-top {
+		padding-block: var(--spacing-5) var(--spacing-4);
+	}
+
+	.park-top__inner {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: var(--spacing-4);
+		gap: var(--spacing-2);
 	}
 
-	.park-hero__visual {
-		margin: 0;
+	.park-top__title {
+		font-size: var(--font-size-display);
+		line-height: 1.05;
+		letter-spacing: var(--tracking-tight);
 	}
 
-	.park-hero__visual img {
-		display: block;
-		width: 100%;
-		height: auto;
-		border-radius: var(--radius-xl);
-		border: 1px solid var(--color-border);
-		box-shadow: var(--shadow-card);
+	.park-top__subtitle {
+		font-size: var(--font-size-display);
+		font-weight: var(--font-weight-display);
+		line-height: 1.05;
+		letter-spacing: var(--tracking-tight);
+		color: var(--color-muted);
+		text-wrap: balance;
+		overflow-wrap: break-word;
 	}
 
-	.park-hero__actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--spacing-3);
-		margin-top: var(--spacing-2);
-	}
-
-	.park-lead {
-		margin-bottom: var(--spacing-6);
+	.park-top__lead {
+		margin-top: var(--spacing-3);
+		font-size: var(--font-size-lg);
+		line-height: var(--leading-normal);
 		color: var(--color-text-secondary);
 		max-width: 60ch;
+		overflow-wrap: break-word;
 	}
 
-	/* 3Dパーク */
+	@media (max-width: 640px) {
+		/* 狭い画面でタイトル・モットーが2行にならないよう小さくする
+		   （モットー13文字 × 1.5rem = 312px < 内容幅 334px） */
+		.park-top__title,
+		.park-top__subtitle {
+			font-size: 1.5rem;
+		}
+	}
+
+	.park-section {
+		padding-block: var(--spacing-4) var(--spacing-6);
+	}
+
+	/* 3Dパーク：最初の画面に収まる高さにする（タイトル分を引いた残り）。
+	   デスクトップ 1600x900 でタイトル部 約300px + キャンバス 576px = 約876px。
+	   モバイル 390x844 でタイトル部 約295px + キャンバス 422px = 約717px。 */
 	.park-3d {
 		width: 100%;
-		height: min(72vh, 620px);
-		min-height: 420px;
+		height: min(64vh, 580px);
+		min-height: 400px;
 		border-radius: var(--radius-xl);
 		overflow: hidden;
 		box-shadow:
 			inset 0 0 0 1px var(--color-border),
 			var(--shadow-card);
 		background: #ffeef0;
+	}
+
+	@media (max-width: 640px) {
+		.park-3d {
+			height: min(50vh, 440px);
+			min-height: 320px;
+		}
 	}
 
 	.park-3d canvas {
@@ -257,6 +291,62 @@ const games = [
 		justify-content: center;
 		gap: var(--spacing-3);
 		margin-top: var(--spacing-4);
+	}
+
+	/* 3Dが表示されないときの案内：3Dが描画できている間は出さない。
+	   park3d.ts が WebGL不可・コンテキスト喪失時に mount へ data-fallback を付け、
+	   8秒ウォッチドッグも同じ印を付ける。そのときだけ表示する。 */
+	.park-alt {
+		display: none;
+		margin-top: var(--spacing-4);
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+		text-align: center;
+	}
+
+	#park-3d[data-fallback] ~ .park-alt {
+		display: block;
+	}
+
+	/* パークの紹介：ヒーロー画像はここに移した（3Dの邪魔をしない） */
+	.park-about {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: var(--spacing-6);
+		align-items: center;
+	}
+
+	.park-about__visual {
+		margin: 0;
+	}
+
+	.park-about__visual img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: var(--radius-xl);
+		border: 1px solid var(--color-border);
+		box-shadow: var(--shadow-card);
+	}
+
+	.park-about__text {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--spacing-4);
+	}
+
+	.park-about__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-3);
+		margin-top: var(--spacing-2);
+	}
+
+	@media (max-width: 720px) {
+		.park-about {
+			grid-template-columns: 1fr;
+		}
 	}
 
 	/* 室内にいるときの操作バー */

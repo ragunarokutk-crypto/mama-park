@@ -90,6 +90,17 @@ A blog with posts, pages, categories, tags, full-text search, and RSS. Designed 
 - WebGL fallback: if the renderer can't start or the context is lost, the mount
   shows a message + note link (never a fake HTML hall). An 8s watchdog inline
   script in `index.astro` covers the case where the module itself fails to load.
+  Both set `mount.dataset.fallback`; the `.park-alt` note under the canvas is
+  hidden unless `#park-3d[data-fallback]` is set — never show it unconditionally
+  (it used to display even while the 3D was rendering, which read as "3D broken").
+  JS-disabled browsers get a `<noscript>` note instead.
+- First view: the 3D canvas IS the first viewport. Compact title header
+  (`.park-top`: eyebrow + title + motto + one-line lead) sits above the canvas;
+  the hero image lives in the `#about` section below the park, never above the
+  canvas — a full-width hero on top made users judge "not 3D" without scrolling.
+  Canvas height `min(64vh, 580px)` desktop, `min(50vh, 440px)` mobile (≤640px,
+  title/motto shrink to 1.5rem so they stay one line). Verified geometrically by
+  `tmp/verify-firstview.mjs` (1600×900: canvas bottom 880px; 390×844: 713px).
 
 ## Pages
 
