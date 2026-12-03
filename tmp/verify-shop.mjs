@@ -320,8 +320,10 @@ console.log("\n== (5) 入口の案内板：初期視点で他館のかんばん�
 		);
 		return m.clone().multiply(local);
 	}
-	// 案内板：おみせの館ローカル (2.4, 0, 2.45)、回転 0.3、板 2.0x1.5x0.08、中心 y=1.25
-	// （2026-12-03のライブ確認で見落とされたため 1.6x1.2 から大型化）
+	// 案内板：おみせの館ローカル (2.4, 0, 2.45)、回転 0.3、板 2.4x1.8x0.08、中心 y=1.4
+	// （2026-12-03のライブ確認で見落とされたため 1.6x1.2 → 2.0x1.5 → 2.4x1.8 に大型化。
+	// 初期視点19mではそれでも読めないので、板は近づいて読むもの。
+	// 初期視点での情報は入館直後に自動表示されるHTMLパネルが担う）
 	const infoMatrix = hallMatrix(shopHall).multiply(
 		new THREE.Matrix4().compose(
 			new THREE.Vector3(2.4, 0, 2.45),
@@ -335,7 +337,7 @@ console.log("\n== (5) 入口の案内板：初期視点で他館のかんばん�
 		camera.position.set(...HOME_POS);
 		camera.lookAt(new THREE.Vector3(...HOME_TARGET));
 		camera.updateMatrixWorld(true);
-		const info = projectBox(camera, infoMatrix, 2.0, 1.5, 0.08, 1.25);
+		const info = projectBox(camera, infoMatrix, 2.4, 1.8, 0.08, 1.4);
 		const inFrame = info.minX >= -1 && info.maxX <= 1 && info.minY >= -1 && info.maxY <= 1;
 		let overlapMsg = "重なりなし";
 		for (const h of halls) {
@@ -377,7 +379,7 @@ check(panelsSrc.includes("BOOTHで買う"), "商品パネルに「BOOTHで買う
 check(src.includes('"park:open-product"'), "park3d.ts が商品カードのクリックで park:open-product を送る");
 check(src.includes("makeInfoBoardTexture"), "park3d.ts に案内板の描画がある");
 check(src.includes("おみせのごあんない"), "案内板に「おみせのごあんない」がある");
-check(src.includes("new THREE.BoxGeometry(2.0, 1.5, 0.08)"), "案内板が 2.0x1.5m に大型化されている");
+check(src.includes("new THREE.BoxGeometry(2.4, 1.8, 0.08)"), "案内板が 2.4x1.8m に大型化されている");
 check(src.includes("infoBoard"), "park3d.ts に案内板の目印（infoBoard）がある");
 check(src.includes('"park:open-shop-info"'), "park3d.ts が案内板のクリックで park:open-shop-info を送る");
 check(panelsSrc.includes("function openShopInfo"), "park-panels.ts に openShopInfo（ごあんないパネル）がある");

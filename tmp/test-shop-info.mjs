@@ -8,6 +8,12 @@
 //   (4) park:open-shop-info（3Dの板のクリック）でもパネルが開く
 //   (5) 商品ディープリンク（?product=）があるときは商品パネルが優先され、
 //       ごあんないパネルは自動で開かない
+//   (6) 入館の開始（park:hall-entering）でパネルがすぐ開く
+//       （2026-12-03のライブ確認では、歩行の完了＝最大4.5秒後の
+//       park:hall-entered でしか開かず、スクロールした頃にようやく表示
+//       されるように見えたため。入館の開始＝クリック直後に開くこと。）
+//       その後の park:hall-entered で2重に開かないこと、他の館・
+//       ?product= 付きでは開かないことも確認する。
 // 前提: dev サーバーが http://localhost:4321 で動いていること（npm run dev）。
 // 実行: node tmp/test-shop-info.mjs （exit 1 = 失敗）
 // 備考: WebGL（3Dのレイキャスト自体）は happy-dom には無いため、3D側の
@@ -106,6 +112,10 @@ function enterHall(window, document, id) {
 	window.dispatchEvent(new window.CustomEvent("park:hall-entered", { detail: { id } }));
 	return document.querySelector(".park-panel");
 }
+function enterHallStarting(window, document, id) {
+	window.dispatchEvent(new window.CustomEvent("park:hall-entering", { detail: { id } }));
+	return document.querySelector(".park-panel");
+}
 function closePanel(document, window) {
 	const btn = document.querySelector(".park-panel__close");
 	if (btn) btn.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
@@ -173,6 +183,40 @@ console.log("\n== (5) 商品ディープリンクがあるときは商品パネ�
 		);
 		closePanel(document, window);
 	}
+}
+
+console.log("\n== (6) 入館の開始（park:hall-entering）ですぐ開く ==");
+{
+	const { window, document } = await setup(DEV_URL);
+	const panel = enterHallStarting(window, document, "shop");
+	check(!!panel, "入館の開始でパネルが開いた（歩行の完了を待たない）");
+	if (panel) {
+		const title = panel.querySelector(".park-panel__title")?.textContent ?? "";
+		check(title === "おみせのごあんない", `タイトルが「おみせのごあんない」（${title}）`);
+		check(document.querySelectorAll(".park-panel").length === 1, "パネルは1枚だけ");
+		const panelAfterEntered = enterHall(window, document, "shop");
+		check(
+			!!panelAfterEntered && document.querySelectorAll(".park-panel").length === 1,
+			"その後の park:hall-entered で2重に開かない",
+		);
+		closePanel(document, window);
+		check(!document.querySelector(".park-panel"), "閉じるボタンでパネルが閉じる");
+		const panel2 = enterHallStarting(window, document, "shop");
+		check(!panel2, "2回目の入館の開始では自動で開かない（1回だけ）");
+	}
+}
+{
+	const { window, document } = await setup(DEV_URL);
+	const panel = enterHallStarting(window, document, "app");
+	check(!panel, "他の館の入館の開始ではパネルが開かない");
+}
+{
+	const { window, document } = await setup(`${DEV_URL}?hall=shop&product=weaning-meal-maker`);
+	const panel = enterHallStarting(window, document, "shop");
+	check(!panel, "?product= 付きの入館の開始ではごあんないパネルは開かない");
+	const panel2 = enterHall(window, document, "shop");
+	const title2 = panel2?.querySelector(".park-panel__title")?.textContent ?? "";
+	check(title2.includes("離乳食"), `その後の入館の完了で商品パネルが開いた（${title2.slice(0, 20)}…）`);
 }
 
 console.log(failures.length ? `\nRESULT: FAIL (${failures.length}件)` : "\nRESULT: PASS");

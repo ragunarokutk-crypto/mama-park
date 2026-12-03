@@ -166,7 +166,11 @@ function makeSignTexture(nameJa: string, accent: string, sub?: string): THREE.Ca
 	ctx.textBaseline = "middle";
 	ctx.fillText(nameJa, 320, sub ? 150 : 182);
 	if (sub) {
-		ctx.font = "700 52px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+		// 副題は端で切れないよう、両端に40px以上の余白を確保する
+		// （9文字×60px=540pxを中央に置くと 50..590 に収まる）。
+		// 2026-12-03のライブ確認では参道から19mで副題が小さく見え、
+		// 端で切れているように見えたが、テクスチャ内では切れていない。
+		ctx.font = "700 60px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
 		ctx.fillText(sub, 320, 268);
 	}
 	const texture = new THREE.CanvasTexture(canvas);
@@ -1108,27 +1112,31 @@ function makeInfoBoardTexture(accent: string): THREE.CanvasTexture {
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
 	ctx.fillStyle = accent;
-	ctx.font = "700 68px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
-	ctx.fillText("おみせのごあんない", 400, 78);
+	ctx.font = "700 80px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+	ctx.fillText("おみせのごあんない", 400, 82);
 	ctx.strokeStyle = accent;
 	ctx.lineWidth = 4;
 	ctx.beginPath();
-	ctx.moveTo(112, 136);
-	ctx.lineTo(688, 136);
+	ctx.moveTo(112, 148);
+	ctx.lineTo(688, 148);
 	ctx.stroke();
-	ctx.fillStyle = "#4a3230";
-	ctx.font = "400 44px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+	// 本文は太め・濃い色で、初期視点から19mでは読めない（板は近づいて
+	// 読むもの）が、参道から5〜8m・板の前2mでは判読できる大きさにする。
+	// タイトルは9文字×80px=720pxで両端40pxの余白つき。6行に収まるよう
+	// 本文46px・行送り58px（verify-infoboard.mjs で測定する）。
+	ctx.fillStyle = "#3a2420";
+	ctx.font = "600 46px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
 	ctx.textAlign = "left";
 	const sentences = [
 		"ママの毎日に、ちょっと楽になる道具を置いています😊",
 		"どれも買い切り。買ったあとはずっと使えます。",
 		"気になるカードの「BOOTHで買う」から、BOOTHのお店へどうぞ。",
 	];
-	let y = 196;
+	let y = 198;
 	for (const s of sentences) {
 		for (const line of wrapText(ctx, s, 712)) {
 			ctx.fillText(line, 44, y);
-			y += 56;
+			y += 58;
 		}
 		y += 14;
 	}
@@ -1234,21 +1242,22 @@ function buildHall(def: HallDef, items: ParkItem[]): BuiltHall {
 
 	// おみせだけ：入口の案内板（立てかんばんの反対側）。館内は棚とカウンターで
 	// いっぱいのため、入口の外に置く。
-	// 注意：この板は初期視点から約19m先にあり、1.6x1.2mでは画面上で読めない
-	// 大きさにしか見えず、館内からは前壁に遮られて見えないため、2026-12-03の
-	// ライブ確認で見落とされた。板自体は2.0x1.5mに大きくし、確実に読める
-	// HTMLパネル（park-panels.tsのopenShopInfo）を初回入館時に自動表示する。
-	// 板のタップでも同じパネルが開く（handleClickのinfoBoard判定）。
+	// 注意：この板は初期視点から約19m先にあり、2.4x1.8mでも画面上では
+	// 約75px幅にしか見えず、参道からでは読めない。板は近づいて読むもので、
+	// 確実に読めるHTMLパネル（park-panels.tsのopenShopInfo）を入館直後に
+	// 自動表示する（park:hall-entering）。板のタップでも同じパネルが開く
+	// （handleClickのinfoBoard判定）。板の文字は 88px/46px・太字・濃色にし、
+	// 板の前2m・参道から5〜8mでは判読できる（verify-infoboard.mjs で測定）。
 	if (def.id === "shop") {
 		const info = new THREE.Group();
 		info.position.set(2.4, 0, 2.45);
 		info.rotation.y = 0.3;
 		// タップで案内パネルを開くための目印（handleClickが祖先をたどって拾う）
 		info.userData.infoBoard = true;
-		const infoLegGeo = new THREE.BoxGeometry(0.09, 0.75, 0.09);
-		for (const x of [-0.8, 0.8]) {
+		const infoLegGeo = new THREE.BoxGeometry(0.09, 0.9, 0.09);
+		for (const x of [-1.0, 1.0]) {
 			const leg = new THREE.Mesh(infoLegGeo, woodMat);
-			leg.position.set(x, 0.375, 0);
+			leg.position.set(x, 0.45, 0);
 			leg.castShadow = true;
 			info.add(leg);
 		}
@@ -1256,10 +1265,10 @@ function buildHall(def: HallDef, items: ParkItem[]): BuiltHall {
 			map: makeInfoBoardTexture(def.accent),
 		});
 		const infoBoard = new THREE.Mesh(
-			new THREE.BoxGeometry(2.0, 1.5, 0.08),
+			new THREE.BoxGeometry(2.4, 1.8, 0.08),
 			[creamMat, creamMat, creamMat, creamMat, infoFaceMat, creamMat],
 		);
-		infoBoard.position.y = 1.25;
+		infoBoard.position.y = 1.4;
 		infoBoard.castShadow = true;
 		info.add(infoBoard);
 		group.add(info);
@@ -1664,7 +1673,7 @@ export function initPark(): void {
 	function setCurrentHall(id: HallId | null) {
 		(window as unknown as { __parkHall?: HallId | null }).__parkHall = id;
 	}
-	function dispatchHallEvent(name: "park:hall-entered" | "park:hall-exited", id: HallId) {
+	function dispatchHallEvent(name: "park:hall-entering" | "park:hall-entered" | "park:hall-exited", id: HallId) {
 		window.dispatchEvent(new CustomEvent(name, { detail: { id } }));
 	}
 
@@ -1745,6 +1754,11 @@ export function initPark(): void {
 		showRoomHud(def);
 		setHint("ドラッグで見まわす ・ WASDで歩く ・ カードをタップで開く ・ ドアで出る");
 		setCurrentHall(id);
+		// 入館の合図は歩行の完了を待たない：おみせのごあんないパネルは
+		// 入った直後に開く（park:hall-entered は歩行の完了＝最大4.5秒後
+		// まで遅れるため、2026-12-03のライブ確認ではスクロールした頃に
+		// ようやく表示されるように見えた）。
+		dispatchHallEvent("park:hall-entering", id);
 		dispatchHallEvent("park:hall-entered", id);
 		if (history.replaceState) history.replaceState(null, "", `#hall-${id}`);
 	}
@@ -1791,6 +1805,11 @@ export function initPark(): void {
 		showRoomHud(def);
 		setHint("館に入っています…");
 		if (history.replaceState) history.replaceState(null, "", `#hall-${id}`);
+		// 入館の合図は歩行の完了を待たない：おみせのごあんないパネルは
+		// 入った直後に開く（park:hall-entered は歩行の完了＝最大4.5秒後
+		// まで遅れるため、2026-12-03のライブ確認ではスクロールした頃に
+		// ようやく表示されるように見えた）。
+		dispatchHallEvent("park:hall-entering", id);
 		startWalk(
 			posPts,
 			lookPts,

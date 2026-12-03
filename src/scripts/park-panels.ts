@@ -398,17 +398,28 @@ export function initPanels(): void {
 		}
 	}
 
-	// おみせのごあんない：おみせへの初回入館時に自動で表示する
+	// おみせのごあんない：おみせへの入館時に自動で表示する
 	// （1ページ読み込みにつき1回）。3Dの案内板だけでは初期視点から読めず、
 	// 館内からは見えないため、HTMLパネルで確実に目に入るようにする。
 	// 商品ディープリンク（?product=）があるときは商品パネルが開くので、
 	// こちらは出さない。
+	// 表示タイミング：park:hall-entered（歩行の完了＝最大4.5秒後）ではなく
+	// park:hall-entering（入館の開始＝クリック直後）で開く。2026-12-03の
+	// ライブ確認では、歩行が終わるまでパネルが出ず、スクロールした頃に
+	// ようやく表示されるように見えたため。hall-entered でも同じ関数を呼ぶ
+	// （フォールバック。先に開いていれば shopInfoShown により何もしない）。
 	let shopInfoShown = false;
-	window.addEventListener("park:hall-entered", (e) => {
+	function maybeAutoOpenShopInfo(id: string): void {
 		if (shopInfoShown) return;
-		if ((e as CustomEvent<{ id: string }>).detail.id !== "shop") return;
+		if (id !== "shop") return;
 		if (params.get("product")) return;
 		shopInfoShown = true;
 		openShopInfo();
+	}
+	window.addEventListener("park:hall-entering", (e) => {
+		maybeAutoOpenShopInfo((e as CustomEvent<{ id: string }>).detail.id);
+	});
+	window.addEventListener("park:hall-entered", (e) => {
+		maybeAutoOpenShopInfo((e as CustomEvent<{ id: string }>).detail.id);
 	});
 }
