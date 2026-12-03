@@ -297,6 +297,20 @@ export function initPanels(): void {
 		openPanel("shop", product.title, bodyHtml, footHtml);
 	}
 
+	/** おみせの入口の案内板「おみせのごあんない」。
+	 *  3Dの板は館の外・初期視点から約19mにあり、画面上では読めない大きさに
+	 *  しか見えないうえ、館内からは前壁に遮られて見えないため（2026-12-03の
+	 *  ライブ確認で見落とされた）、同じ文案をHTMLパネルでも出す。文案は
+	 *  計画書（park-shop-plan.md）のまま。 */
+	function openShopInfo(): void {
+		const bodyHtml = `<p>ママの毎日に、ちょっと楽になる道具を置いています😊</p>
+			<p>どれも買い切り。買ったあとはずっと使えます。</p>
+			<p>気になるカードの「BOOTHで買う」から、BOOTHのお店へどうぞ。</p>`;
+		const footHtml = `<span class="park-panel__note-link">おみせの商品はダウンロード版・買い切りです。購入と決済はBOOTHで行います。</span>
+			<button type="button" class="btn btn--ghost" data-park-close>おみせに戻る</button>`;
+		openPanel("shop", "おみせのごあんない", bodyHtml, footHtml);
+	}
+
 	function openDiet(): void {
 		const body = openPanel(
 			"contact",
@@ -324,6 +338,9 @@ export function initPanels(): void {
 	});
 	window.addEventListener("park:open-product", (e) => {
 		openProduct((e as CustomEvent<{ id: string }>).detail.id);
+	});
+	window.addEventListener("park:open-shop-info", () => {
+		openShopInfo();
 	});
 	// 退館したらパネルも閉じる
 	window.addEventListener("park:hall-exited", () => closePanel());
@@ -380,4 +397,18 @@ export function initPanels(): void {
 			);
 		}
 	}
+
+	// おみせのごあんない：おみせへの初回入館時に自動で表示する
+	// （1ページ読み込みにつき1回）。3Dの案内板だけでは初期視点から読めず、
+	// 館内からは見えないため、HTMLパネルで確実に目に入るようにする。
+	// 商品ディープリンク（?product=）があるときは商品パネルが開くので、
+	// こちらは出さない。
+	let shopInfoShown = false;
+	window.addEventListener("park:hall-entered", (e) => {
+		if (shopInfoShown) return;
+		if ((e as CustomEvent<{ id: string }>).detail.id !== "shop") return;
+		if (params.get("product")) return;
+		shopInfoShown = true;
+		openShopInfo();
+	});
 }

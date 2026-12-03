@@ -1093,44 +1093,44 @@ function buildInterior(
  *  館内は棚とカウンターでいっぱいのため、入口の外に置く。 */
 function makeInfoBoardTexture(accent: string): THREE.CanvasTexture {
 	const canvas = document.createElement("canvas");
-	canvas.width = 640;
-	canvas.height = 480;
+	canvas.width = 800;
+	canvas.height = 600;
 	const ctx = canvas.getContext("2d")!;
 	ctx.fillStyle = "#fffdf6";
 	ctx.beginPath();
-	ctx.roundRect(6, 6, 628, 468, 28);
+	ctx.roundRect(8, 8, 784, 584, 34);
 	ctx.fill();
 	ctx.strokeStyle = accent;
-	ctx.lineWidth = 8;
+	ctx.lineWidth = 10;
 	ctx.beginPath();
-	ctx.roundRect(12, 12, 616, 456, 22);
+	ctx.roundRect(15, 15, 770, 570, 28);
 	ctx.stroke();
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
 	ctx.fillStyle = accent;
-	ctx.font = "700 54px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
-	ctx.fillText("おみせのごあんない", 320, 62);
+	ctx.font = "700 68px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+	ctx.fillText("おみせのごあんない", 400, 78);
 	ctx.strokeStyle = accent;
-	ctx.lineWidth = 3;
+	ctx.lineWidth = 4;
 	ctx.beginPath();
-	ctx.moveTo(90, 108);
-	ctx.lineTo(550, 108);
+	ctx.moveTo(112, 136);
+	ctx.lineTo(688, 136);
 	ctx.stroke();
 	ctx.fillStyle = "#4a3230";
-	ctx.font = "400 36px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+	ctx.font = "400 44px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
 	ctx.textAlign = "left";
 	const sentences = [
 		"ママの毎日に、ちょっと楽になる道具を置いています😊",
 		"どれも買い切り。買ったあとはずっと使えます。",
 		"気になるカードの「BOOTHで買う」から、BOOTHのお店へどうぞ。",
 	];
-	let y = 158;
+	let y = 196;
 	for (const s of sentences) {
-		for (const line of wrapText(ctx, s, 568)) {
-			ctx.fillText(line, 36, y);
-			y += 46;
+		for (const line of wrapText(ctx, s, 712)) {
+			ctx.fillText(line, 44, y);
+			y += 56;
 		}
-		y += 10;
+		y += 14;
 	}
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
@@ -1234,14 +1234,21 @@ function buildHall(def: HallDef, items: ParkItem[]): BuiltHall {
 
 	// おみせだけ：入口の案内板（立てかんばんの反対側）。館内は棚とカウンターで
 	// いっぱいのため、入口の外に置く。
+	// 注意：この板は初期視点から約19m先にあり、1.6x1.2mでは画面上で読めない
+	// 大きさにしか見えず、館内からは前壁に遮られて見えないため、2026-12-03の
+	// ライブ確認で見落とされた。板自体は2.0x1.5mに大きくし、確実に読める
+	// HTMLパネル（park-panels.tsのopenShopInfo）を初回入館時に自動表示する。
+	// 板のタップでも同じパネルが開く（handleClickのinfoBoard判定）。
 	if (def.id === "shop") {
 		const info = new THREE.Group();
 		info.position.set(2.4, 0, 2.45);
 		info.rotation.y = 0.3;
-		const infoLegGeo = new THREE.BoxGeometry(0.09, 0.65, 0.09);
-		for (const x of [-0.65, 0.65]) {
+		// タップで案内パネルを開くための目印（handleClickが祖先をたどって拾う）
+		info.userData.infoBoard = true;
+		const infoLegGeo = new THREE.BoxGeometry(0.09, 0.75, 0.09);
+		for (const x of [-0.8, 0.8]) {
 			const leg = new THREE.Mesh(infoLegGeo, woodMat);
-			leg.position.set(x, 0.325, 0);
+			leg.position.set(x, 0.375, 0);
 			leg.castShadow = true;
 			info.add(leg);
 		}
@@ -1249,10 +1256,10 @@ function buildHall(def: HallDef, items: ParkItem[]): BuiltHall {
 			map: makeInfoBoardTexture(def.accent),
 		});
 		const infoBoard = new THREE.Mesh(
-			new THREE.BoxGeometry(1.6, 1.2, 0.08),
+			new THREE.BoxGeometry(2.0, 1.5, 0.08),
 			[creamMat, creamMat, creamMat, creamMat, infoFaceMat, creamMat],
 		);
-		infoBoard.position.y = 1.2;
+		infoBoard.position.y = 1.25;
 		infoBoard.castShadow = true;
 		info.add(infoBoard);
 		group.add(info);
@@ -1907,15 +1914,19 @@ export function initPark(): void {
 			// 当たり判定は祖先までたどる（建物のどの面・看板・ドアを
 			// タップしても入館できるように。子メッシュ自体に hall が
 			// なくても拾う）。
-			let hall: HallId | undefined;
+			// ただしおみせの案内板は例外：読むための板なので、入館より
+			// 案内パネル（park:open-shop-info）を優先する。
 			for (const h of hits) {
+				if (findAncestorData(h.object, "infoBoard")) {
+					window.dispatchEvent(new CustomEvent("park:open-shop-info"));
+					return;
+				}
 				const v = findAncestorData(h.object, "hall");
 				if (typeof v === "string") {
-					hall = v as HallId;
-					break;
+					enterHall(v as HallId);
+					return;
 				}
 			}
-			if (hall) enterHall(hall);
 		} else if (mode === "room" && currentBuilt) {
 			const cardHits = raycaster.intersectObjects(currentBuilt.cards, true);
 			if (cardHits.length > 0) {
@@ -1964,15 +1975,22 @@ export function initPark(): void {
 		if (mode === "orbit") {
 			const hits = raycaster.intersectObjects(scene.children, true);
 			let hall: HallId | undefined;
+			let onInfoBoard = false;
 			for (const h of hits) {
+				if (findAncestorData(h.object, "infoBoard")) {
+					onInfoBoard = true;
+					break;
+				}
 				const v = findAncestorData(h.object, "hall");
 				if (typeof v === "string") {
 					hall = v as HallId;
 					break;
 				}
 			}
-			renderer.domElement.style.cursor = hall ? "pointer" : "grab";
-			if (hall) {
+			renderer.domElement.style.cursor = hall || onInfoBoard ? "pointer" : "grab";
+			if (onInfoBoard) {
+				setHint("「おみせのごあんない」— クリックで読む");
+			} else if (hall) {
 				const def = HALLS.find((h) => h.id === hall)!;
 				setHint(`「${def.name}」— タップ／クリックではいる`);
 			} else {
