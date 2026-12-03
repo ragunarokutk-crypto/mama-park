@@ -1412,6 +1412,9 @@ export function initPark(): void {
 	// ---- 状態と移動 ----
 
 	let mode: Mode = "orbit";
+	/** 歩行（入館・退館）の最中に押された入館ボタン。歩行が終わって orbit に
+	    戻ったところで入館する（捨てない）。 */
+	let pendingHall: HallId | null = null;
 	let currentBuilt: BuiltHall | null = null;
 	let currentDef: HallDef | null = null;
 	let doorTarget = 0; // ドアの開き具合（0=閉、1.75=開）
@@ -1520,7 +1523,26 @@ export function initPark(): void {
 		if (history.replaceState) history.replaceState(null, "", `#hall-${id}`);
 	}
 
+	/** 歩行中に受けた入館要求を実行する（退館の歩行が終わり orbit に戻ったとき）。
+	    キューに残っているのは最後に押された1館だけ。 */
+	function flushPendingHall() {
+		if (!pendingHall) return;
+		const next = pendingHall;
+		pendingHall = null;
+		enterHall(next);
+	}
+
 	function enterHall(id: HallId) {
+		// 歩行（入館・退館）の最中のクリックは捨てずに覚えておく。
+		// 1回目のクリックが無反応に見えた不具合の原因：歩行中は mode が
+		// "walk" で enterHall が早期 return していた。歩行が終わって
+		// orbit に戻ったところで入館する。
+		if (mode === "walk") {
+			pendingHall = id;
+			const queued = HALLS.find((h) => h.id === id)!;
+			setHint(`「${queued.name}」に入ります…`);
+			return;
+		}
 		if (mode !== "orbit") return;
 		const def = HALLS.find((h) => h.id === id)!;
 		const hall = built.get(id)!;
@@ -1548,6 +1570,9 @@ export function initPark(): void {
 			lookPts,
 			duration,
 			() => {
+				// 館に入ったので、歩行中に受けた他の館への入館要求は破棄する
+				// （館の中から別の館へは直接入れない）。
+				pendingHall = null;
 				mode = "room";
 				yaw = def.rotationY;
 				pitch = 0;
@@ -1561,6 +1586,22 @@ export function initPark(): void {
 		);
 	}
 
+	/** パークの初期視点（HOME_POS / HOME_TARGET）へカメラと OrbitControls を
+	    完全に戻す。歩行だけでは不十分：ドラッグの慣性（OrbitControls 内部の
+	    _sphericalDelta）は update() が止まる歩行中・室内では減衰せず、退館後に
+	    残りが適用されてカメラが初期視点から振れてしまう。ダンピングを切った
+	    update() は残りのデルタを一度に適用してゼロにするため、先にそれで排水
+	    してから初期視点を設定し直す。すべて同期的に行うので、途中の回転が
+	    描画されることはない。 */
+	function resetOrbitToHome() {
+		controls.enableDamping = false;
+		controls.update();
+		controls.enableDamping = true;
+		camera.position.copy(HOME_POS);
+		controls.target.copy(HOME_TARGET);
+		controls.update();
+	}
+
 	function exitHall() {
 		if (mode === "walk") return;
 		if (mode === "room" && currentDef) {
@@ -1571,16 +1612,16 @@ export function initPark(): void {
 				history.replaceState(null, "", window.location.pathname);
 			}
 			if (reduceMotion) {
-				camera.position.copy(HOME_POS);
-				controls.target.copy(HOME_TARGET);
 				controls.enabled = true;
 				mode = "orbit";
+				resetOrbitToHome();
 				currentBuilt = null;
 				currentDef = null;
 				doorTarget = 0;
 				setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をタップ／クリックではいる");
 				setCurrentHall(null);
 				dispatchHallEvent("park:hall-exited", def.id);
+				flushPendingHall();
 				return;
 			}
 			// すでにドア際まで歩いているときは「室内」への後戻りポイントを省く
@@ -1601,12 +1642,13 @@ export function initPark(): void {
 				() => {
 					mode = "orbit";
 					controls.enabled = true;
-					controls.target.copy(HOME_TARGET);
-						currentBuilt = null;
+					resetOrbitToHome();
+					currentBuilt = null;
 					currentDef = null;
 					setHint("ドラッグで見まわす ・ WASDで歩く ・ 館をタップ／クリックではいる");
 					setCurrentHall(null);
 					dispatchHallEvent("park:hall-exited", def.id);
+					flushPendingHall();
 				},
 				false,
 			);

@@ -1010,9 +1010,9 @@ const year = new Date().getFullYear();
 				position: sticky;
 				top: 0;
 				z-index: 50;
-				background: color-mix(in srgb, var(--color-bg) 82%, transparent);
-				backdrop-filter: saturate(1.4) blur(12px);
-				-webkit-backdrop-filter: saturate(1.4) blur(12px);
+				/* 不透明にする。半透明（82%）だとスクロール時にヒーローの見出しや
+				   説明文がヘッダーの背後に透けて重なって見えた。 */
+				background: var(--color-bg);
 				border-bottom: 1px solid var(--color-border);
 			}
 
@@ -1059,6 +1059,9 @@ const year = new Date().getFullYear();
 				align-items: center;
 				gap: 10px;
 				min-width: 0;
+				/* サイト名が省略されないように縮ませない。狭い幅では検索欄や
+				   ナビの側で譲る（下のメディアクエリ参照）。 */
+				flex-shrink: 0;
 				font-size: var(--font-size-base);
 				font-weight: 600;
 				letter-spacing: -0.01em;
@@ -1081,7 +1084,9 @@ const year = new Date().getFullYear();
 			}
 
 			.brand__name {
-				max-width: 16rem;
+				/* 上限を付けない。16rem だと幅1284px付近で
+				   「ママの情報発信パ…」と省略された。 */
+				max-width: none;
 				overflow: hidden;
 				text-overflow: ellipsis;
 				white-space: nowrap;
@@ -1096,12 +1101,16 @@ const year = new Date().getFullYear();
 
 			.site-nav {
 				min-width: 0;
+				/* ナビが縮んで「noteで読む」が2行目に折れないようにする。
+				   狭い幅では検索欄の側で譲る（下のメディアクエリ参照）。 */
+				flex-shrink: 0;
 			}
 
-			/* Long menus wrap rather than push the page wider than the viewport */
+			/* メニューは折り返さない。折り返すとヘッダーが2段になり、
+			   サイト名の省略と合わせて1284px付近で崩れて見えた。 */
 			.site-nav ul {
 				display: flex;
-				flex-wrap: wrap;
+				flex-wrap: nowrap;
 				gap: 2px;
 				list-style: none;
 			}
@@ -1143,7 +1152,10 @@ const year = new Date().getFullYear();
 
 			.site-search {
 				position: relative;
-				width: var(--search-input-width);
+				/* ヘッダー内でいちばん譲れる要素。幅が足りないときは検索欄が
+				   縮み、ブランド名とナビは1行に残る。 */
+				flex: 0 1 var(--search-input-width);
+				min-width: 0;
 			}
 
 			.site-search__icon {
@@ -1442,8 +1454,31 @@ const year = new Date().getFullYear();
 				}
 			}
 
+			/* 中幅（タブレット等）：検索ボックスを隠してアイコンだけにし、1行に収める。
+			   1284px付近でサイト名が省略されたり「noteで読む」が2行目に折れたりした
+			   ため、ヘッダー内は折り返さない。検索は /search へのアイコンで残す。 */
+			@media (max-width: 1000px) {
+				.site-header__inner {
+					gap: var(--spacing-4);
+				}
+
+				.site-nav a {
+					padding: 6px 10px;
+				}
+
+				.site-search {
+					display: none;
+				}
+
+				.site-search-link {
+					display: inline-grid;
+					width: 2.5rem;
+					height: 2.5rem;
+				}
+			}
+
 			/* Phones: brand and actions on the first row, the nav on its own row */
-			@media (max-width: 640px) {
+			@media (max-width: 700px) {
 				.site-header {
 					position: relative;
 				}
@@ -1458,6 +1493,11 @@ const year = new Date().getFullYear();
 					order: 3;
 					flex-basis: 100%;
 					margin-inline-start: -10px;
+				}
+
+				/* 自分の行に移ったナビは折り返してよい */
+				.site-nav ul {
+					flex-wrap: wrap;
 				}
 
 				.site-nav a {
