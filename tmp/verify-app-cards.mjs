@@ -54,7 +54,7 @@ const contactHall = hallDef("contact");
 
 // --- アプリ館のカード配置（def.id === "app" ブロック内） ---
 const appBlock = must(
-	/\} else if \(def\.id === "app"\) \{([\s\S]*?)\n\t\} else \{/,
+	/\} else if \(def\.id === "app"\) \{([\s\S]*?)\n\t\} else if \(def\.id === "shop"\) \{/,
 	"app branch",
 )[1];
 const appXs = appBlock
@@ -116,7 +116,7 @@ function obstacle(id) {
 	throw new Error(`parse failed: ${id} obstacle`);
 }
 const OB_RADIUS = 0.25;
-const obstacles = { app: obstacle("app"), notes: obstacle("notes"), contact: obstacle("contact") };
+const obstacles = { app: obstacle("app"), notes: obstacle("notes"), contact: obstacle("contact"), shop: obstacle("shop") };
 
 console.log(
 	`parsed: EYE_Y=${EYE_Y} WALL ${WALL_W}x${WALL_D} floorTop=${FLOOR_TOP} ceilBottom=${CEIL_BOTTOM.toFixed(2)} INSIDE_OFFSET=${INSIDE_OFFSET}`,

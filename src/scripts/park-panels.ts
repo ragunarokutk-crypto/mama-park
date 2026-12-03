@@ -24,16 +24,28 @@ export interface ParkContact {
 	badge: string;
 }
 
+export interface ParkProduct {
+	id: string;
+	title: string;
+	short: string;
+	url: string;
+	badge: string;
+	description: string;
+	image: string;
+}
+
 interface ParkData {
 	games: Array<{ id: string; title: string; url: string; badge: string }>;
 	articles: ParkArticle[];
 	contacts: ParkContact[];
+	products: ParkProduct[];
 }
 
 const HALL_META = {
 	app: { name: "遊び館", accent: "#c7526a" },
 	notes: { name: "読み物館", accent: "#b97f2a" },
 	contact: { name: "奥の院", accent: "#6f5bb5" },
+	shop: { name: "おみせ", accent: "#b6542f" },
 } as const;
 
 type HallKey = keyof typeof HALL_META;
@@ -68,6 +80,9 @@ function injectStyles(): void {
 .park-panel__contact-actions { display: flex; flex-direction: column; gap: 10px; }
 .park-panel__contact-actions .btn { justify-content: center; }
 .park-panel__contact-note { margin-top: 16px; font-size: 0.875rem; color: var(--color-text-secondary); }
+.park-panel__product-img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--color-border); margin-bottom: 14px; }
+.park-panel__product-price { font-size: 1.25rem; font-weight: 700; margin: 0 0 12px; }
+.park-panel__product-actions { display: flex; flex-direction: column; gap: 10px; }
 .park-panel__game { min-height: 200px; }
 @media (max-width: 640px) {
   .park-panel { padding: 8px; }
@@ -88,7 +103,7 @@ function escapeHtml(text: string): string {
 }
 
 function readParkData(): ParkData {
-	const fallback: ParkData = { games: [], articles: [], contacts: [] };
+	const fallback: ParkData = { games: [], articles: [], contacts: [], products: [] };
 	const el = document.getElementById("park-data");
 	if (!el || !el.textContent) return fallback;
 	try {
@@ -97,6 +112,7 @@ function readParkData(): ParkData {
 			games: Array.isArray(parsed.games) ? parsed.games : [],
 			articles: Array.isArray(parsed.articles) ? parsed.articles : [],
 			contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+			products: Array.isArray(parsed.products) ? parsed.products : [],
 		};
 	} catch {
 		return fallback;
@@ -139,6 +155,7 @@ export function initPanels(): void {
 	const data = readParkData();
 	const articlesBySlug = new Map(data.articles.map((a) => [a.slug, a]));
 	const contactsById = new Map(data.contacts.map((c) => [c.id, c]));
+	const productsById = new Map(data.products.map((p) => [p.id, p]));
 
 	let panelEl: HTMLElement | null = null;
 	let destroyGame: (() => void) | null = null;
@@ -265,6 +282,21 @@ export function initPanels(): void {
 		openPanel("contact", contact.title, bodyHtml, footHtml);
 	}
 
+	function openProduct(id: string): void {
+		const product = productsById.get(id);
+		if (!product) return;
+		const bodyHtml = `<img class="park-panel__product-img" src="${escapeHtml(product.image)}" alt="">
+			<p class="park-panel__product-price">${escapeHtml(product.badge)}（買い切り）</p>
+			<p class="park-panel__contact-desc">${escapeHtml(product.description)}</p>
+			<div class="park-panel__product-actions">
+				<a class="btn" href="${escapeHtml(product.url)}" target="_blank" rel="noopener noreferrer">BOOTHで買う →</a>
+			</div>
+			<p class="park-panel__contact-note">購入と決済はBOOTHで行います。買ったあとは、ZIPファイルをダウンロードして解凍し、HTMLファイルをダブルクリックするとブラウザで開けます。</p>`;
+		const footHtml = `<span class="park-panel__note-link">おみせの商品です。ダウンロード版・買い切りです。</span>
+			<button type="button" class="btn btn--ghost" data-park-close>おみせに戻る</button>`;
+		openPanel("shop", product.title, bodyHtml, footHtml);
+	}
+
 	function openDiet(): void {
 		const body = openPanel(
 			"contact",
@@ -290,6 +322,9 @@ export function initPanels(): void {
 	window.addEventListener("park:open-diet", () => {
 		openDiet();
 	});
+	window.addEventListener("park:open-product", (e) => {
+		openProduct((e as CustomEvent<{ id: string }>).detail.id);
+	});
 	// 退館したらパネルも閉じる
 	window.addEventListener("park:hall-exited", () => closePanel());
 
@@ -306,12 +341,13 @@ export function initPanels(): void {
 		true,
 	);
 
-	// ディープリンク（/?hall=app&game=kuma-sagashi / ?hall=notes&article=shien-seido）
+	// ディープリンク（/?hall=app&game=kuma-sagashi / ?hall=notes&article=shien-seido / ?hall=shop&product=weaning-meal-maker）
 	const params = new URLSearchParams(window.location.search);
 	let pendingGame = params.get("game");
 	let pendingArticle = params.get("article");
-	if (pendingGame || pendingArticle) {
-		const targetHall: HallKey = pendingGame ? "app" : "notes";
+	let pendingProduct = params.get("product");
+	if (pendingGame || pendingArticle || pendingProduct) {
+		const targetHall: HallKey = pendingGame ? "app" : pendingArticle ? "notes" : "shop";
 		const tryOpen = () => {
 			// 一度きり：再入館のたびに開き直さないよう、開いたら pending を消す
 			if (pendingGame) {
@@ -322,6 +358,10 @@ export function initPanels(): void {
 				const slug = pendingArticle;
 				pendingArticle = null;
 				openArticle(slug);
+			} else if (pendingProduct) {
+				const id = pendingProduct;
+				pendingProduct = null;
+				openProduct(id);
 			}
 		};
 		// すでに目的の館の中（reduced-motionのテレポート等）の場合はすぐ開く

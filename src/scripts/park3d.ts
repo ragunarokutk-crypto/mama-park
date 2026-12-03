@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-export type HallId = "app" | "notes" | "contact";
+export type HallId = "app" | "notes" | "contact" | "shop";
 
 /**
  * 本物の建築として建てる3Dパーク。
@@ -24,6 +24,8 @@ export interface HallDef {
 	signX: number;
 	/** 立てかんばんの向き */
 	signRot: number;
+	/** 立てかんばんの館名の下に添える副題（おみせだけ。「ママのお店はこちら」） */
+	signSub?: string;
 	/** 切妻屋根の棟の高さ（壁の上端からの立ち上がり） */
 	rise: number;
 	/** 軒の出（壁面からの張り出し） */
@@ -78,6 +80,28 @@ export const HALLS: HallDef[] = [
 		eave: 0.85,
 		roofStyle: "shrine",
 	},
+	{
+		id: "shop",
+		name: "おみせ",
+		wall: "#fde3d0",
+		roof: "#e07856",
+		accent: "#b6542f",
+		facade: "/assets/park/hall-shop.jpg",
+		// 広場の入口近く、参道の右手。初めて来た人がすぐ見つけられるよう、
+		// 参道に面して斜めに構える。読み物館の並び（広場の奥）ではなく入口側に
+		// 置くのは、奥の列は既存の3館で埋まっていて後ろに置くと隠れてしまうため。
+		// [8.6, 0, 3.5] だと立てかんばんが縦長画面で画角外に出るため、看板が
+		// 全アスペクトで画角に入る [6.5, 0, 0] に寄せる（verify-signs 参照）。
+		// 看板は参道側（signX -2.4）に置く。
+		position: [6.5, 0, 0],
+		rotationY: -0.79,
+		signX: -2.4,
+		signRot: 0.3,
+		signSub: "ママのお店はこちら",
+		rise: 1.3,
+		eave: 0.8,
+		roofStyle: "wide",
+	},
 ];
 
 // ---- 寸法（館ローカル。x=幅、z=奥行、正面=+z、y=0は地面） ----
@@ -121,8 +145,8 @@ function loadFacadeTexture(url: string): THREE.Texture {
 	return tex;
 }
 
-/** 立てかんばん用のテクスチャ（館名だけを大きく描く） */
-function makeSignTexture(nameJa: string, accent: string): THREE.CanvasTexture {
+/** 立てかんばん用のテクスチャ（館名を大きく、副題があればその下に小さく描く） */
+function makeSignTexture(nameJa: string, accent: string, sub?: string): THREE.CanvasTexture {
 	const canvas = document.createElement("canvas");
 	canvas.width = 640;
 	canvas.height = 360;
@@ -140,7 +164,11 @@ function makeSignTexture(nameJa: string, accent: string): THREE.CanvasTexture {
 	ctx.font = "700 145px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
 	ctx.textAlign = "center";
 	ctx.textBaseline = "middle";
-	ctx.fillText(nameJa, 320, 182);
+	ctx.fillText(nameJa, 320, sub ? 150 : 182);
+	if (sub) {
+		ctx.font = "700 52px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+		ctx.fillText(sub, 320, 268);
+	}
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
 	texture.anisotropy = 4;
@@ -204,46 +232,111 @@ export interface ParkItem {
 	title: string;
 	url: string;
 	badge: string;
-	kind?: "game" | "article" | "contact" | "diet";
-	/** ゲームID・記事slug・連絡先ID。館内パネルを開くための識別子 */
+	kind?: "game" | "article" | "contact" | "diet" | "product";
+	/** ゲームID・記事slug・連絡先ID・商品ID。館内パネルを開くための識別子 */
 	id?: string;
 	/** 記事のslug。park-dataの記事は slug で来る（id は付かない）ため、id が無ければこちらを識別子にする */
 	slug?: string;
+	/** 商品カードのカバー画像（public/assets/booth の JPG）。ある場合だけ商品レイアウトになる */
+	imageUrl?: string;
+	/** カードに描く短い商品名（正式タイトルはパネルで出す） */
+	short?: string;
+	/** パネルに表示するひとこと説明 */
+	description?: string;
 }
 
-/** 室内の展示カードの表面（タイトル＋バッジを描く） */
+/** 室内の展示カードの表面（タイトル＋バッジを描く）。
+ *  商品カード（imageUrl あり）はカバー画像つきのレイアウトになる。
+ *  画像は非同期で読み込むため、読み込み前は色面を描いておき、
+ *  読み込めたら描き直して needsUpdate を立てる。 */
 function makeCardTexture(item: ParkItem, accent: string): THREE.CanvasTexture {
 	const canvas = document.createElement("canvas");
 	canvas.width = 256;
 	canvas.height = 352;
 	const ctx = canvas.getContext("2d")!;
-	// 背景
-	ctx.fillStyle = "#fffdf6";
-	ctx.fillRect(0, 0, 256, 352);
-	// 上部の色帯
-	ctx.fillStyle = accent;
-	ctx.fillRect(0, 0, 256, 58);
-	ctx.fillStyle = "#fffdf6";
-	ctx.font = "700 26px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
-	ctx.textAlign = "left";
-	ctx.textBaseline = "middle";
-	ctx.fillText(item.badge, 16, 31);
-	// タイトル
-	ctx.fillStyle = "#4a3230";
-	ctx.font = "700 30px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
-	const lines = wrapText(ctx, item.title, 224);
-	let y = 96;
-	for (const line of lines) {
-		ctx.fillText(line, 16, y);
-		y += 40;
+	let cover: HTMLImageElement | null = null;
+
+	function drawCover() {
+		if (!cover) {
+			// 読み込み前・失敗時は色面だけ（カードが空にならないように）
+			ctx.fillStyle = accent;
+			ctx.globalAlpha = 0.25;
+			ctx.fillRect(16, 66, 224, 142);
+			ctx.globalAlpha = 1;
+			return;
+		}
+		// カバー画像を 224x142 の枠に cover で収める
+		const tw = 224;
+		const th = 142;
+		const ta = tw / th;
+		const sa = cover.naturalWidth / cover.naturalHeight;
+		let sw = cover.naturalWidth;
+		let sh = cover.naturalHeight;
+		let sx = 0;
+		let sy = 0;
+		if (sa > ta) {
+			sw = sh * ta;
+			sx = (cover.naturalWidth - sw) / 2;
+		} else {
+			sh = sw / ta;
+			sy = (cover.naturalHeight - sh) / 2;
+		}
+		ctx.drawImage(cover, sx, sy, sw, sh, 16, 66, tw, th);
 	}
-	// 下部の案内
-	ctx.fillStyle = "#8a7a72";
-	ctx.font = "400 22px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
-	ctx.fillText("タップで開く", 16, 318);
+
+	function draw() {
+		// 背景
+		ctx.fillStyle = "#fffdf6";
+		ctx.fillRect(0, 0, 256, 352);
+		// 上部の色帯（商品は価格がバッジ）
+		ctx.fillStyle = accent;
+		ctx.fillRect(0, 0, 256, 58);
+		ctx.fillStyle = "#fffdf6";
+		ctx.font = "700 26px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+		ctx.textAlign = "left";
+		ctx.textBaseline = "middle";
+		ctx.fillText(item.badge, 16, 31);
+		if (item.imageUrl) {
+			drawCover();
+			// 短い商品名（正式タイトルはパネルで出す）
+			ctx.fillStyle = "#4a3230";
+			ctx.font = "700 28px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+			const lines = wrapText(ctx, item.short ?? item.title, 224).slice(0, 2);
+			let y = 240;
+			for (const line of lines) {
+				ctx.fillText(line, 16, y);
+				y += 36;
+			}
+		} else {
+			// タイトル
+			ctx.fillStyle = "#4a3230";
+			ctx.font = "700 30px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+			const lines = wrapText(ctx, item.title, 224);
+			let y = 96;
+			for (const line of lines) {
+				ctx.fillText(line, 16, y);
+				y += 40;
+			}
+		}
+		// 下部の案内
+		ctx.fillStyle = "#8a7a72";
+		ctx.font = "400 22px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+		ctx.fillText("タップで開く", 16, item.imageUrl ? 330 : 318);
+	}
+
+	draw();
 	const texture = new THREE.CanvasTexture(canvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
 	texture.anisotropy = 4;
+	if (item.imageUrl) {
+		const img = new Image();
+		img.onload = () => {
+			cover = img;
+			draw();
+			texture.needsUpdate = true;
+		};
+		img.src = item.imageUrl;
+	}
 	return texture;
 }
 
@@ -368,6 +461,8 @@ export const ROOM_OBSTACLES: Record<HallId, RoomRect[]> = {
 	app: [{ x0: -1.25, x1: 1.25, z0: -0.18, z1: 0.78 }],
 	notes: [{ x0: -0.85, x1: 0.85, z0: 0.05, z1: 0.95 }],
 	contact: [{ x0: -0.85, x1: 0.85, z0: -1.5, z1: -0.8 }],
+	// おみせ：背面のカウンター（奥の院と同じ形）
+	shop: [{ x0: -0.85, x1: 0.85, z0: -1.5, z1: -0.8 }],
 };
 
 /** 館ローカル座標の点を、家具の矩形（radius だけ膨らませたもの）の外へ押し出す。
@@ -922,6 +1017,39 @@ function buildInterior(
 			toy.castShadow = true;
 			g.add(toy);
 		}
+	} else if (def.id === "shop") {
+		// おみせ：10枚の商品カードを背面の棚2段に並べる（上段5枚＋下段5枚）。
+		// 壁の高さ（3.0m）に5段は入らないため、読み物館と同じ2段×5列にする。
+		const counter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.6), woodMat);
+		counter.position.set(0, 1.0, -1.15);
+		counter.castShadow = true;
+		g.add(counter);
+		for (const [x, z] of [
+			[-0.7, -1.0],
+			[0.7, -1.0],
+			[-0.7, -1.3],
+			[0.7, -1.3],
+		] as Array<[number, number]>) {
+			const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 0.08), woodDarkMat);
+			leg.position.set(x, 0.72, z);
+			g.add(leg);
+		}
+		const shopXs = [-1.08, -0.54, 0, 0.54, 1.08];
+		const shopRows: Array<{ xs: number[]; shelfY: number }> = [
+			{ xs: shopXs, shelfY: 2.15 },
+			{ xs: shopXs, shelfY: 1.35 },
+		];
+		let si = 0;
+		for (const row of shopRows) {
+			for (const x of row.xs) {
+				if (si >= items.length) break;
+				const card = buildDisplayCard(items[si], def.accent);
+				card.position.set(x, row.shelfY + 0.03, -1.28);
+				g.add(card);
+				cards.push(card);
+				si++;
+			}
+		}
 	} else {
 		// 奥の院：奥のカウンターに2つの連絡先カード
 		const counter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.6), woodMat);
@@ -959,6 +1087,55 @@ function buildInterior(
 	}
 
 	return { group: g, cards };
+}
+
+/** おみせの入口の案内板の表面（「おみせのごあんない」）。
+ *  館内は棚とカウンターでいっぱいのため、入口の外に置く。 */
+function makeInfoBoardTexture(accent: string): THREE.CanvasTexture {
+	const canvas = document.createElement("canvas");
+	canvas.width = 640;
+	canvas.height = 480;
+	const ctx = canvas.getContext("2d")!;
+	ctx.fillStyle = "#fffdf6";
+	ctx.beginPath();
+	ctx.roundRect(6, 6, 628, 468, 28);
+	ctx.fill();
+	ctx.strokeStyle = accent;
+	ctx.lineWidth = 8;
+	ctx.beginPath();
+	ctx.roundRect(12, 12, 616, 456, 22);
+	ctx.stroke();
+	ctx.textAlign = "center";
+	ctx.textBaseline = "middle";
+	ctx.fillStyle = accent;
+	ctx.font = "700 54px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+	ctx.fillText("おみせのごあんない", 320, 62);
+	ctx.strokeStyle = accent;
+	ctx.lineWidth = 3;
+	ctx.beginPath();
+	ctx.moveTo(90, 108);
+	ctx.lineTo(550, 108);
+	ctx.stroke();
+	ctx.fillStyle = "#4a3230";
+	ctx.font = "400 36px 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif";
+	ctx.textAlign = "left";
+	const sentences = [
+		"ママの毎日に、ちょっと楽になる道具を置いています😊",
+		"どれも買い切り。買ったあとはずっと使えます。",
+		"気になるカードの「BOOTHで買う」から、BOOTHのお店へどうぞ。",
+	];
+	let y = 158;
+	for (const s of sentences) {
+		for (const line of wrapText(ctx, s, 568)) {
+			ctx.fillText(line, 36, y);
+			y += 46;
+		}
+		y += 10;
+	}
+	const texture = new THREE.CanvasTexture(canvas);
+	texture.colorSpace = THREE.SRGBColorSpace;
+	texture.anisotropy = 4;
+	return texture;
 }
 
 function buildHall(def: HallDef, items: ParkItem[]): BuiltHall {
@@ -1044,7 +1221,7 @@ function buildHall(def: HallDef, items: ParkItem[]): BuiltHall {
 		sign.add(leg);
 	}
 	const signFaceMat = new THREE.MeshBasicMaterial({
-		map: makeSignTexture(def.name, def.accent),
+		map: makeSignTexture(def.name, def.accent, def.signSub),
 	});
 	const board = new THREE.Mesh(
 		new THREE.BoxGeometry(2.8, 1.575, 0.1),
@@ -1054,6 +1231,32 @@ function buildHall(def: HallDef, items: ParkItem[]): BuiltHall {
 	board.castShadow = true;
 	sign.add(board);
 	group.add(sign);
+
+	// おみせだけ：入口の案内板（立てかんばんの反対側）。館内は棚とカウンターで
+	// いっぱいのため、入口の外に置く。
+	if (def.id === "shop") {
+		const info = new THREE.Group();
+		info.position.set(2.4, 0, 2.45);
+		info.rotation.y = 0.3;
+		const infoLegGeo = new THREE.BoxGeometry(0.09, 0.65, 0.09);
+		for (const x of [-0.65, 0.65]) {
+			const leg = new THREE.Mesh(infoLegGeo, woodMat);
+			leg.position.set(x, 0.325, 0);
+			leg.castShadow = true;
+			info.add(leg);
+		}
+		const infoFaceMat = new THREE.MeshBasicMaterial({
+			map: makeInfoBoardTexture(def.accent),
+		});
+		const infoBoard = new THREE.Mesh(
+			new THREE.BoxGeometry(1.6, 1.2, 0.08),
+			[creamMat, creamMat, creamMat, creamMat, infoFaceMat, creamMat],
+		);
+		infoBoard.position.y = 1.2;
+		infoBoard.castShadow = true;
+		info.add(infoBoard);
+		group.add(info);
+	}
 
 	// 室内
 	const interior = buildInterior(def, items, woodMat, woodDarkMat, facadeTex);
@@ -1154,10 +1357,11 @@ interface ParkData {
 	games: ParkItem[];
 	articles: ParkItem[];
 	contacts: ParkItem[];
+	products: ParkItem[];
 }
 
 function readParkData(): ParkData {
-	const fallback: ParkData = { games: [], articles: [], contacts: [] };
+	const fallback: ParkData = { games: [], articles: [], contacts: [], products: [] };
 	const el = document.getElementById("park-data");
 	if (!el || !el.textContent) return fallback;
 	try {
@@ -1166,6 +1370,7 @@ function readParkData(): ParkData {
 			games: Array.isArray(parsed.games) ? parsed.games : [],
 			articles: Array.isArray(parsed.articles) ? parsed.articles : [],
 			contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
+			products: Array.isArray(parsed.products) ? parsed.products : [],
 		};
 	} catch {
 		return fallback;
@@ -1305,13 +1510,26 @@ export function initPark(): void {
 
 	scene.add(buildTorii());
 
-	// 3つの館（室内・ドア・展示カード付き）
+	// 4つの館（室内・ドア・展示カード付き）
 	const data = readParkData();
 	const built = new Map<HallId, BuiltHall>();
 	for (const def of HALLS) {
 		const raw =
-			def.id === "app" ? data.games : def.id === "notes" ? data.articles : data.contacts;
-		const kind = def.id === "app" ? "game" : def.id === "notes" ? "article" : "contact";
+			def.id === "app"
+				? data.games
+				: def.id === "notes"
+					? data.articles
+					: def.id === "shop"
+						? data.products
+						: data.contacts;
+		const kind =
+			def.id === "app"
+				? "game"
+				: def.id === "notes"
+					? "article"
+					: def.id === "shop"
+						? "product"
+						: "contact";
 		const items: ParkItem[] = raw.map((item) => ({
 			...item,
 			kind: item.kind ?? kind,
@@ -1325,11 +1543,12 @@ export function initPark(): void {
 	}
 
 	// 木・灯籠・お花
+	// 右手の2本はおみせ（[6.5, 0, 0]）の脇に寄りすぎるため少し外へずらす。
 	for (const [x, z, s] of [
 		[-11, -4, 1.1],
 		[-12, 2, 0.9],
-		[11, -3, 1],
-		[12, 3, 1.2],
+		[12.5, -4.5, 1],
+		[13.5, 3.5, 1.2],
 		[-9, -12, 1],
 		[9.5, -12.5, 0.9],
 		[4.5, -13, 1.1],
@@ -1722,6 +1941,10 @@ export function initPark(): void {
 					window.dispatchEvent(
 						new CustomEvent("park:open-diet", { detail: { id: itemId } }),
 					);
+				} else if (kind === "product" && itemId) {
+					window.dispatchEvent(
+						new CustomEvent("park:open-product", { detail: { id: itemId } }),
+					);
 				}
 				return;
 			}
@@ -1838,6 +2061,7 @@ export function initPark(): void {
 		"hall-app": "app",
 		"hall-notes": "notes",
 		"hall-contact": "contact",
+		"hall-shop": "shop",
 		articles: "notes",
 		app: "app",
 	};
@@ -1845,11 +2069,12 @@ export function initPark(): void {
 		app: "app",
 		notes: "notes",
 		contact: "contact",
+		shop: "shop",
 	};
 	const directHall =
 		(paramHall && hallByParam[paramHall]) ||
 		hashMap[hash] ||
-		(paramGame ? "app" : paramArticle ? "notes" : undefined);
+		(paramGame ? "app" : paramArticle ? "notes" : params.get("product") ? "shop" : undefined);
 	if (directHall) {
 		enterHall(directHall);
 	}

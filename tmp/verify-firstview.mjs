@@ -63,7 +63,7 @@ check("park-alt は初期状態で非表示", /\.park-alt\s*\{[^}]*display:\s*no
 check("park-alt は data-fallback 時のみ表示", /#park-3d\[data-fallback\] ~ \.park-alt\s*\{[^}]*display:\s*block/.test(index), "sibling セレクタで表示");
 check("noscript の案内がある", index.includes("<noscript>"), "JS無効時も案内が出る");
 check("削除したクラスの残存なし", !/park-hero|park-lead|href="#park"/.test(index), ".park-hero / .park-lead / #park アンカーなし");
-check("館に入るボタンは残っている", (index.match(/data-enter-hall/g) || []).length >= 5, "3D下3個 + 紹介2個");
+check("館に入るボタンは残っている", (index.match(/data-enter-hall/g) || []).length >= 5, "3D下4個 + 紹介2個");
 
 // DOM順序：#park-3d より後に .park-alt があること（~ セレクタの前提）
 check(

@@ -68,6 +68,20 @@ const menuItems = (menu?.items ?? []).map((item) => ({
 	...item,
 	label: item.label === "アプリ館" ? "遊び館" : item.label,
 }));
+// おみせはD1のメニューにまだ無い（seed.jsonには追加済みだが、production D1は
+// 再シード前のため）。遊び館の次に挿入する。D1側に「おみせ」が入ったら重複しない。
+if (
+	menuItems.length > 0 &&
+	!menuItems.some((item) => item.label === "おみせ" || item.url === "/shop")
+) {
+	const appIndex = menuItems.findIndex(
+		(item) => item.label === "遊び館" || item.url === "/app",
+	);
+	const base = menuItems[appIndex >= 0 ? appIndex : 0];
+	const shopItem = { ...base, label: "おみせ", url: "/shop" };
+	if (appIndex >= 0) menuItems.splice(appIndex + 1, 0, shopItem);
+	else menuItems.push(shopItem);
+}
 
 // Build public page context for plugin contributions
 // SEO data is passed here and rendered securely by EmDashHead

@@ -2,6 +2,7 @@
 import { getEmDashCollection } from "emdash";
 import Base from "../layouts/Base.astro";
 import articleBodies from "../data/note-articles.json";
+import boothProducts from "../data/booth-products.json";
 
 const { entries: articles, cacheHint } = await getEmDashCollection(
 	"note_articles",
@@ -62,7 +63,7 @@ const games = [
 
 <Base
 	title="ママの情報発信パーク"
-	description="子どもが遊べる遊び館と、ママのための記事の広場。ママ目線で社会課題を自分事に。「知ることから、変わる未来。」"
+	description="子どもが遊べる遊び館と、ママのための記事の広場、買えるアプリのおみせ。ママ目線で社会課題を自分事に。「知ることから、変わる未来。」"
 >
 	<header class="band park-top">
 		<div class="frame park-top__inner">
@@ -70,7 +71,7 @@ const games = [
 			<h1 class="park-top__title">ママの情報発信パーク</h1>
 			<p class="park-top__subtitle">知ることから、変わる未来。</p>
 			<p class="park-top__lead">
-				子どもが遊べる遊び館と、ママのための記事の広場がある、小さなテーマパークです。
+				子どもが遊べる遊び館と、ママのための記事の広場、買えるアプリのおみせがある、小さなテーマパークです。
 			</p>
 		</div>
 	</header>
@@ -86,6 +87,7 @@ const games = [
 				<button type="button" class="btn" data-enter-hall="app">遊び館に入る</button>
 				<button type="button" class="btn" data-enter-hall="notes">読み物館に入る</button>
 				<button type="button" class="btn" data-enter-hall="contact">奥の院に入る</button>
+				<button type="button" class="btn" data-enter-hall="shop">おみせに入る</button>
 			</div>
 			<p class="park-alt">
 				3Dが表示されないときは、ページを再読み込みするか、WebGLが使えるブラウザで開いてください。記事は<a
@@ -169,6 +171,16 @@ const games = [
 					kind: "diet",
 				},
 			],
+			products: boothProducts.map((p) => ({
+				id: p.id,
+				title: p.title,
+				short: p.short,
+				url: p.boothUrl,
+				badge: p.priceLabel,
+				description: p.description,
+				image: p.image,
+				kind: "product",
+			})),
 		})}
 	</div>
 
