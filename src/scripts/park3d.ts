@@ -903,9 +903,10 @@ function buildInterior(
 	rug.receiveShadow = true;
 	g.add(rug);
 
-	// 背面の棚2段（奥の壁）
+	// 背面の棚（奥の壁）。おみせだけ3段（15枚分）、他館は2段のまま。
 	const shelfGeo = new THREE.BoxGeometry(3.4, 0.06, 0.42);
-	for (const y of [1.35, 2.15]) {
+	const shelfYs = def.id === "shop" ? [1.08, 1.64, 2.32] : [1.35, 2.15];
+	for (const y of shelfYs) {
 		const shelf = new THREE.Mesh(shelfGeo, woodMat);
 		shelf.position.set(0, y, -1.29);
 		shelf.castShadow = true;
@@ -1033,8 +1034,10 @@ function buildInterior(
 			g.add(toy);
 		}
 	} else if (def.id === "shop") {
-		// おみせ：10枚の商品カードを背面の棚2段に並べる（上段5枚＋下段5枚）。
-		// 壁の高さ（3.0m）に5段は入らないため、読み物館と同じ2段×5列にする。
+		// おみせ：15枚の商品カードを背面の棚3段に並べる（3段×5列）。
+		// カードは0.8倍に縮小する（高さ0.544m）。3段とも天井（下端3.02m）の
+		// 下に収まり、最下段の下端（1.11m）はカウンター（上端1.03m）より
+		// 上にあって、入館視点からカウンターに隠れない。棚は1.08/1.64/2.32m。
 		const counter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.6), woodMat);
 		counter.position.set(0, 1.0, -1.15);
 		counter.castShadow = true;
@@ -1051,14 +1054,16 @@ function buildInterior(
 		}
 		const shopXs = [-1.08, -0.54, 0, 0.54, 1.08];
 		const shopRows: Array<{ xs: number[]; shelfY: number }> = [
-			{ xs: shopXs, shelfY: 2.15 },
-			{ xs: shopXs, shelfY: 1.35 },
+			{ xs: shopXs, shelfY: 2.32 },
+			{ xs: shopXs, shelfY: 1.64 },
+			{ xs: shopXs, shelfY: 1.08 },
 		];
 		let si = 0;
 		for (const row of shopRows) {
 			for (const x of row.xs) {
 				if (si >= items.length) break;
 				const card = buildDisplayCard(items[si], def.accent);
+				card.scale.setScalar(0.8);
 				card.position.set(x, row.shelfY + 0.03, -1.28);
 				g.add(card);
 				cards.push(card);

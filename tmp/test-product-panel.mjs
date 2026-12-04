@@ -136,7 +136,7 @@ if (panel) {
 	closePanel();
 }
 
-console.log("\n== (3) 全10本の「BOOTHで買う」がそれぞれ正しい商品ページか ==");
+console.log("\n== (3) 全15本の「BOOTHで買う」がそれぞれ正しい商品ページか ==");
 let allOk = true;
 for (const p of parkData.products) {
 	const pl = openProduct(p.id);
@@ -151,7 +151,7 @@ for (const p of parkData.products) {
 	if (!ok) allOk = false;
 	closePanel();
 }
-check(allOk, "全10本のリンクが正しい");
+check(allOk, "全15本のリンクが正しい");
 
 console.log("\n== (4) 存在しない id ではパネルが開かないか ==");
 panel = openProduct("no-such-product");
