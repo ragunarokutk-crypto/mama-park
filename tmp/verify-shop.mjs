@@ -287,7 +287,13 @@ console.log("\n== (5) 入口の案内板：初期視点で他館のかんばん�
 			signRot: Number(m[5]),
 		});
 	}
-	const signZ = Number(must(/sign\.position\.set\(def\.signX, 0, ([\d.]+)\)/, "sign z")[1]);
+	// 看板の奥行位置：既定値＋館ごとの上書き（おみせだけ signZ 3.05。柱より前に出すため）
+	const defaultSignZ = Number(
+		must(/sign\.position\.set\(def\.signX, 0, def\.signZ \?\? ([\d.]+)\)/, "sign z default")[1],
+	);
+	const shopSignZ = src.match(/id: "shop",[\s\S]*?signZ: ([-\d.]+),/);
+	for (const h of halls) if (h.id === "shop" && shopSignZ) h.signZ = Number(shopSignZ[1]);
+	const signZ = (h) => h.signZ ?? defaultSignZ;
 	const [, boardW, boardH] = must(
 		/new THREE\.BoxGeometry\(([\d.]+), ([\d.]+), 0\.1\)/,
 		"board geometry",
@@ -314,7 +320,7 @@ console.log("\n== (5) 入口の案内板：初期視点で他館のかんばん�
 	function signMatrix(hall) {
 		const m = hallMatrix(hall);
 		const local = new THREE.Matrix4().compose(
-			new THREE.Vector3(hall.signX, 0, signZ),
+			new THREE.Vector3(hall.signX, 0, signZ(hall)),
 			new THREE.Quaternion().setFromEuler(new THREE.Euler(0, hall.signRot, 0)),
 			new THREE.Vector3(1, 1, 1),
 		);

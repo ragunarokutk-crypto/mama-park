@@ -24,6 +24,11 @@ export interface HallDef {
 	signX: number;
 	/** 立てかんばんの向き */
 	signRot: number;
+	/** 立てかんばんの奥行位置（館ローカルz。未指定なら 2.45）。
+	 *  おみせだけ 3.05：ポーチの柱（z=2.7）が看板の右端を隠すため、
+	 *  看板を柱より前に出す。柱より手前に出れば、正面のどの視点からも
+	 *  柱が看板を隠すことは幾何学的にありえない（verify-sign-occlusion 参照）。 */
+	signZ?: number;
 	/** 立てかんばんの館名の下に添える副題（おみせだけ。「ママのお店はこちら」） */
 	signSub?: string;
 	/** 切妻屋根の棟の高さ（壁の上端からの立ち上がり） */
@@ -97,6 +102,12 @@ export const HALLS: HallDef[] = [
 		rotationY: -0.79,
 		signX: -2.4,
 		signRot: 0.3,
+		// 柱（館ローカル x=-0.95, z=2.7）が看板の右端を隠すため、看板を
+		// 柱より前（z=3.05）に出す。2026-12-04のライブ確認で、広場中心・
+		// 南西・南・東のどの方角からも柱が「おみせ」の「せ」と副題の
+		// 「ちら」を隠すことが確認された。レイキャスト検証
+		// （tmp/verify-sign-occlusion.mjs）で再現・修正確認済み。
+		signZ: 3.05,
 		signSub: "ママのお店はこちら",
 		rise: 1.3,
 		eave: 0.8,
@@ -1219,7 +1230,7 @@ function buildHall(def: HallDef, items: ParkItem[]): BuiltHall {
 
 	// 立てかんばん
 	const sign = new THREE.Group();
-	sign.position.set(def.signX, 0, 2.45);
+	sign.position.set(def.signX, 0, def.signZ ?? 2.45);
 	sign.rotation.y = def.signRot;
 	const legGeo = new THREE.BoxGeometry(0.09, 0.5, 0.09);
 	for (const x of [-1.1, 1.1]) {

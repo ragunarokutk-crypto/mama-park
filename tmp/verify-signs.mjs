@@ -28,7 +28,13 @@ for (const m of src.matchAll(hallRe)) {
 }
 if (halls.length !== 4) throw new Error(`expected 4 halls, got ${halls.length}`);
 
-const signZ = Number(must(/sign\.position\.set\(def\.signX, 0, ([\d.]+)\)/, "sign z")[1]);
+// 看板の奥行位置：既定値＋館ごとの上書き（おみせだけ signZ 3.05。柱より前に出すため）
+const defaultSignZ = Number(
+	must(/sign\.position\.set\(def\.signX, 0, def\.signZ \?\? ([\d.]+)\)/, "sign z default")[1],
+);
+const shopSignZ = src.match(/id: "shop",[\s\S]*?signZ: ([-\d.]+),/);
+for (const h of halls) if (h.id === "shop" && shopSignZ) h.signZ = Number(shopSignZ[1]);
+const signZ = (h) => h.signZ ?? defaultSignZ;
 const [, boardW, boardH] = must(
 	/new THREE\.BoxGeometry\(([\d.]+), ([\d.]+), 0\.1\)/,
 	"board geometry",
@@ -50,7 +56,7 @@ const homeTarget = must(/const HOME_TARGET = new THREE\.Vector3\(([^)]+)\);/, "H
 
 console.log(
 	`parsed: board ${boardW}x${boardH} @y=${boardY}, canvas ${canvasW}x${canvasH}, ` +
-		`nameFont=${nameFont}px, subFont=${subFont ?? "なし"}, signZ=${signZ}`,
+		`nameFont=${nameFont}px, subFont=${subFont ?? "なし"}, signZ=${halls.map((h) => `${h.id}:${signZ(h)}`).join(" ")}`,
 );
 for (const h of halls) {
 	console.log(
@@ -78,7 +84,7 @@ function signAABB(hall, camera) {
 		.clone()
 		.multiply(
 			new THREE.Matrix4().compose(
-				new THREE.Vector3(hall.signX, 0, signZ),
+				new THREE.Vector3(hall.signX, 0, signZ(hall)),
 				new THREE.Quaternion().setFromEuler(new THREE.Euler(0, hall.signRot, 0)),
 				new THREE.Vector3(1, 1, 1),
 			),
