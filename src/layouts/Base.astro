@@ -1557,5 +1557,16 @@ const year = new Date().getFullYear();
 			});
 		</script>
 		<EmDashBodyEnd page={pageCtx} />
+		<script is:inline>
+			// アクセス解析ビーコン（自前・Cookieなし。日付/パス/参照元ホストのみ記録）
+			try {
+				var payload = JSON.stringify({ path: location.pathname, ref: document.referrer || "" });
+				if (navigator.sendBeacon) {
+					navigator.sendBeacon("/api/visit", new Blob([payload], { type: "application/json" }));
+				} else {
+					fetch("/api/visit", { method: "POST", headers: { "content-type": "application/json" }, body: payload, keepalive: true });
+				}
+			} catch (e) {}
+		</script>
 	</body>
 </html>
