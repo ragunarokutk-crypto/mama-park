@@ -903,7 +903,7 @@ function buildInterior(
 	rug.receiveShadow = true;
 	g.add(rug);
 
-	// 背面の棚（奥の壁）。おみせだけ3段（15枚分）、他館は2段のまま。
+	// 背面の棚（奥の壁）。おみせだけ3段（18枚分）、他館は2段のまま。
 	const shelfGeo = new THREE.BoxGeometry(3.4, 0.06, 0.42);
 	const shelfYs = def.id === "shop" ? [1.08, 1.64, 2.32] : [1.35, 2.15];
 	for (const y of shelfYs) {
@@ -1034,10 +1034,12 @@ function buildInterior(
 			g.add(toy);
 		}
 	} else if (def.id === "shop") {
-		// おみせ：15枚の商品カードを背面の棚3段に並べる（3段×5列）。
-		// カードは0.8倍に縮小する（高さ0.544m）。3段とも天井（下端3.02m）の
-		// 下に収まり、最下段の下端（1.11m）はカウンター（上端1.03m）より
-		// 上にあって、入館視点からカウンターに隠れない。棚は1.08/1.64/2.32m。
+		// おみせ：商品カードを背面の棚3段に並べる（3段×6列＝18枠）。
+		// 毎日アプリが増えるため、16本目（写真の封筒メモ）追加時に5列→6列へ。
+		// カードは0.72倍に縮小する（高さ0.49m・幅0.36m、列間隔0.48m）。
+		// 3段とも天井（下端3.02m）の下に収まり、最下段の下端（1.11m）は
+		// カウンター（上端1.03m）より上にあって、入館視点から隠れない。
+		// 棚は1.08/1.64/2.32m。商品は新しい順（先頭が最新）。
 		const counter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.6), woodMat);
 		counter.position.set(0, 1.0, -1.15);
 		counter.castShadow = true;
@@ -1052,7 +1054,7 @@ function buildInterior(
 			leg.position.set(x, 0.72, z);
 			g.add(leg);
 		}
-		const shopXs = [-1.08, -0.54, 0, 0.54, 1.08];
+		const shopXs = [-1.2, -0.72, -0.24, 0.24, 0.72, 1.2];
 		const shopRows: Array<{ xs: number[]; shelfY: number }> = [
 			{ xs: shopXs, shelfY: 2.32 },
 			{ xs: shopXs, shelfY: 1.64 },
@@ -1063,7 +1065,7 @@ function buildInterior(
 			for (const x of row.xs) {
 				if (si >= items.length) break;
 				const card = buildDisplayCard(items[si], def.accent);
-				card.scale.setScalar(0.8);
+				card.scale.setScalar(0.72);
 				card.position.set(x, row.shelfY + 0.03, -1.28);
 				g.add(card);
 				cards.push(card);
