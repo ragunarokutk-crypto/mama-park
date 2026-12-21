@@ -1034,7 +1034,7 @@ function buildInterior(
 			g.add(toy);
 		}
 	} else if (def.id === "shop") {
-		// おみせ：商品カードを背面の棚3段に並べる（3段×6列＝18枠）。
+		// おみせ：商品カードを背面の棚3段に並べる（3段×7列＝21枠）。
 		// 毎日アプリが増えるため、16本目（写真の封筒メモ）追加時に5列→6列へ。
 		// カードは0.72倍に縮小する（高さ0.49m・幅0.36m、列間隔0.48m）。
 		// 3段とも天井（下端3.02m）の下に収まり、最下段の下端（1.11m）は
@@ -1054,7 +1054,7 @@ function buildInterior(
 			leg.position.set(x, 0.72, z);
 			g.add(leg);
 		}
-		const shopXs = [-1.2, -0.72, -0.24, 0.24, 0.72, 1.2];
+		const shopXs = [-1.26, -0.84, -0.42, 0, 0.42, 0.84, 1.26];
 		const shopRows: Array<{ xs: number[]; shelfY: number }> = [
 			{ xs: shopXs, shelfY: 2.32 },
 			{ xs: shopXs, shelfY: 1.64 },
