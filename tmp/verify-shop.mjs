@@ -1,9 +1,9 @@
 // おみせ（shop 館）の検証。park3d.ts・booth-products.json・各ファイルを読み、
 // three.js で実際の射影計算を行う。
 // チェック:
-//   (1) booth-products.json：20本の商品データ（価格・URL・カバー画像）が揃っているか
+//   (1) booth-products.json：21本の商品データ（価格・URL・カバー画像）が揃っているか
 //   (2) park3d.ts：shop 館の定義（位置・向き・副題つき看板）と、屋根が他館と違うか
-//   (3) おみせのカード：18枠（3段×6列・0.72倍）がスポーン視界に収まるか・部屋の範囲内か
+//   (3) おみせのカード：21枠（3段×7列・0.72倍）がスポーン視界に収まるか・部屋の範囲内か
 //   (4) スポーン位置が部屋クランプ内・カウンターの膨らみ矩形の外か
 //   (5) 入口の案内板が、初期視点で他館の立てかんばんと重ならず画角内に収まるか
 //   (6) ソース検査：index.astro の入館ボタン・park-data、Base.astro のナビ、
@@ -115,8 +115,8 @@ function insideMargin(ndc) {
 	return Math.abs(ndc.x) <= MARGIN && Math.abs(ndc.y) <= MARGIN && ndc.z >= -1 && ndc.z <= 1;
 }
 
-console.log("== (1) booth-products.json：20本の商品データ ==");
-check(Array.isArray(products) && products.length === 20, `商品が20本（実際 ${products.length}本）`);
+console.log("== (1) booth-products.json：21本の商品データ ==");
+check(Array.isArray(products) && products.length === 21, `商品が21本（実際 ${products.length}本）`);
 const expectedPrices = {
 	"mama-diet-app-paid": 980,
 	"weaning-meal-maker": 980,
@@ -138,6 +138,7 @@ const expectedPrices = {
 	"present-hiding-memo": 680,
 	"winter-break-care-memo": 680,
 	"fridge-yearend-memo": 680,
+	"jitan-kyufu-memo": 680,
 };
 const seenUrls = new Set();
 for (const p of products) {
@@ -159,8 +160,8 @@ for (const p of products) {
 	);
 }
 check(
-	products.reduce((a, p) => a + p.price, 0) === 16300,
-	`20本の合計が ¥16,300（実際 ¥${products.reduce((a, p) => a + p.price, 0).toLocaleString()}）`,
+	products.reduce((a, p) => a + p.price, 0) === 16980,
+	`21本の合計が ¥16,980（実際 ¥${products.reduce((a, p) => a + p.price, 0).toLocaleString()}）`,
 );
 
 console.log("\n== (2) park3d.ts：shop 館の定義と屋根 ==");
@@ -194,7 +195,7 @@ check(src.includes('shop: [{ x0: -0.85, x1: 0.85, z0: -1.5, z1: -0.8 }]'), "ROOM
 check(src.includes('def.id === "shop"'), "buildInterior に shop 分岐がある");
 check(src.includes('"hall-shop": "shop"') && src.includes('shop: "shop"'), "ディープリンク（#hall-shop / ?hall=shop）がある");
 
-console.log("\n== (3) おみせのカード：18枠（3段×6列・0.72倍）がスポーン視界に収まるか ==");
+console.log("\n== (3) おみせのカード：21枠（3段×7列・0.72倍）がスポーン視界に収まるか ==");
 const shopBlock = must(
 	/\} else if \(def\.id === "shop"\) \{([\s\S]*?)\n\t\} else \{/,
 	"shop branch",
@@ -244,9 +245,9 @@ for (const aspect of [1.78, 1.33]) {
 		}
 	}
 	console.log(
-		`  aspect ${aspect}: 18枠中 ${insideCount}/18 枚が4隅とも画角内 / 4隅の最大 |NDC x|=${maxAbsX.toFixed(3)} |NDC y|=${maxAbsY.toFixed(3)} （<= ${MARGIN} が合格）`,
+		`  aspect ${aspect}: 21枠中 ${insideCount}/21 枚が4隅とも画角内 / 4隅の最大 |NDC x|=${maxAbsX.toFixed(3)} |NDC y|=${maxAbsY.toFixed(3)} （<= ${MARGIN} が合格）`,
 	);
-	check(allInside, `aspect ${aspect} でおみせの18枠のカードの4隅すべてが画角内（余裕 ${MARGIN}）`);
+	check(allInside, `aspect ${aspect} でおみせの21枠のカードの4隅すべてが画角内（余裕 ${MARGIN}）`);
 }
 {
 	const camera = spawnCamera(shopHall, 0.6);
@@ -258,7 +259,7 @@ for (const aspect of [1.78, 1.33]) {
 		}
 	}
 	console.log(
-		`  aspect 0.6（参考・失敗にしない）: 中心が画角内 ${insideCount}/18 枚。6枚並びは縦長画面では端が切れるため、ドラッグで見まわす設計。`,
+		`  aspect 0.6（参考・失敗にしない）: 中心が画角内 ${insideCount}/21 枚。7枚並びは縦長画面では端が切れるため、ドラッグで見まわす設計。`,
 	);
 }
 
