@@ -3,7 +3,7 @@
 // チェック:
 //   (1) booth-products.json：21本の商品データ（価格・URL・カバー画像）が揃っているか
 //   (2) park3d.ts：shop 館の定義（位置・向き・副題つき看板）と、屋根が他館と違うか
-//   (3) おみせのカード：21枠（3段×7列・0.72倍）がスポーン視界に収まるか・部屋の範囲内か
+//   (3) おみせのカード：24枠（3段×8列・0.70倍）がスポーン視界に収まるか・部屋の範囲内か
 //   (4) スポーン位置が部屋クランプ内・カウンターの膨らみ矩形の外か
 //   (5) 入口の案内板が、初期視点で他館の立てかんばんと重ならず画角内に収まるか
 //   (6) ソース検査：index.astro の入館ボタン・park-data、Base.astro のナビ、
@@ -87,22 +87,22 @@ function spawnCamera(hall, aspect, yawOffset = 0) {
 	return camera;
 }
 const CARD_TILT = -0.06;
-// おみせのカードは0.72倍に縮小されている（park3d.ts の shop 分岐）。
-// 高さ 0.68*0.72=0.4896m、半幅 0.25*0.72=0.18m。
+// おみせのカードは0.70倍に縮小されている（park3d.ts の shop 分岐）。
+// 高さ 0.68*0.70=0.476m、半幅 0.25*0.70=0.175m。
 function cardCorners(hall, x, groupY, z) {
 	const m = hallMatrix(hall);
 	const pts = [];
 	const cos = Math.cos(CARD_TILT);
 	const sin = Math.sin(CARD_TILT);
-	for (const dx of [-0.18, 0.18]) {
-		for (const dy of [0, 0.4896]) {
+	for (const dx of [-0.175,0.175]) {
+		for (const dy of [0, 0.476]) {
 			const ly = dy * cos - 0.02 * sin;
 			const lz = dy * sin + 0.02 * cos;
 			pts.push(new THREE.Vector3(x + dx, groupY + ly, z + lz).applyMatrix4(m));
 		}
 	}
-	const cy = groupY + 0.2448 * cos - 0.02 * sin;
-	const cz = z + 0.306 * sin + 0.02 * cos;
+	const cy = groupY + 0.238 * cos - 0.02 * sin;
+	const cz = z + 0.2975 * sin + 0.02 * cos;
 	const center = new THREE.Vector3(x, cy, cz).applyMatrix4(m);
 	return { corners: pts, center };
 }
@@ -195,7 +195,7 @@ check(src.includes('shop: [{ x0: -0.85, x1: 0.85, z0: -1.5, z1: -0.8 }]'), "ROOM
 check(src.includes('def.id === "shop"'), "buildInterior に shop 分岐がある");
 check(src.includes('"hall-shop": "shop"') && src.includes('shop: "shop"'), "ディープリンク（#hall-shop / ?hall=shop）がある");
 
-console.log("\n== (3) おみせのカード：21枠（3段×7列・0.72倍）がスポーン視界に収まるか ==");
+console.log("\n== (3) おみせのカード：24枠（3段×8列・0.70倍）がスポーン視界に収まるか ==");
 const shopBlock = must(
 	/\} else if \(def\.id === "shop"\) \{([\s\S]*?)\n\t\} else \{/,
 	"shop branch",
@@ -207,13 +207,13 @@ const shopXs = shopBlock
 const shopShelfYs = [...shopBlock.matchAll(/\{ xs: shopXs, shelfY: ([\d.]+) \}/g)].map((m) => num(m[1]));
 const shopCardZ = num(shopBlock.match(/card\.position\.set\(x, row\.shelfY \+ 0\.03, ([-\d.]+)\)/)[1]);
 console.log(`  shop xs=[${shopXs}] shelfY=[${shopShelfYs}] z=${shopCardZ}`);
-check(shopXs.length === 7 && shopShelfYs.length === 3, "棚は3段×7列（21枚分）");
-const CARD_HALF_W = 0.18; // 0.72倍に縮小したカードの半幅
+check(shopXs.length === 8 && shopShelfYs.length === 3, "棚は3段×8列（24枚分）");
+const CARD_HALF_W = 0.175; // 0.70倍に縮小したカードの半幅
 const ROOM_INNER_X = WALL_W / 2 - 0.3;
 const ROOM_INNER_Z = WALL_D / 2 - 0.3;
 for (const x of shopXs) {
 	for (const shelfY of shopShelfYs) {
-		const top = shelfY + 0.03 + 0.4896;
+		const top = shelfY + 0.03 + 0.476;
 		const ok =
 			Math.abs(x) + CARD_HALF_W <= ROOM_INNER_X + 0.25 &&
 			Math.abs(shopCardZ) <= ROOM_INNER_Z &&
@@ -245,9 +245,9 @@ for (const aspect of [1.78, 1.33]) {
 		}
 	}
 	console.log(
-		`  aspect ${aspect}: 21枠中 ${insideCount}/21 枚が4隅とも画角内 / 4隅の最大 |NDC x|=${maxAbsX.toFixed(3)} |NDC y|=${maxAbsY.toFixed(3)} （<= ${MARGIN} が合格）`,
+		`  aspect ${aspect}: 24枠中 ${insideCount}/24 枚が4隅とも画角内 / 4隅の最大 |NDC x|=${maxAbsX.toFixed(3)} |NDC y|=${maxAbsY.toFixed(3)} （<= ${MARGIN} が合格）`,
 	);
-	check(allInside, `aspect ${aspect} でおみせの21枠のカードの4隅すべてが画角内（余裕 ${MARGIN}）`);
+	check(allInside, `aspect ${aspect} でおみせの24枠のカードの4隅すべてが画角内（余裕 ${MARGIN}）`);
 }
 {
 	const camera = spawnCamera(shopHall, 0.6);
@@ -259,7 +259,7 @@ for (const aspect of [1.78, 1.33]) {
 		}
 	}
 	console.log(
-		`  aspect 0.6（参考・失敗にしない）: 中心が画角内 ${insideCount}/21 枚。7枚並びは縦長画面では端が切れるため、ドラッグで見まわす設計。`,
+		`  aspect 0.6（参考・失敗にしない）: 中心が画角内 ${insideCount}/24 枚。8枚並びは縦長画面では端が切れるため、ドラッグで見まわす設計。`,
 	);
 }
 
