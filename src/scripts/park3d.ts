@@ -903,9 +903,9 @@ function buildInterior(
 	rug.receiveShadow = true;
 	g.add(rug);
 
-	// 背面の棚（奥の壁）。おみせだけ3段（24枚分）、他館は2段のまま。
+	// 背面の棚（奥の壁）。おみせだけ4段（32枚分）、他館は2段のまま。
 	const shelfGeo = new THREE.BoxGeometry(3.4, 0.06, 0.42);
-	const shelfYs = def.id === "shop" ? [1.08, 1.64, 2.32] : [1.35, 2.15];
+	const shelfYs = def.id === "shop" ? [1.04, 1.52, 2.0, 2.48] : [1.35, 2.15];
 	for (const y of shelfYs) {
 		const shelf = new THREE.Mesh(shelfGeo, woodMat);
 		shelf.position.set(0, y, -1.29);
@@ -1034,13 +1034,14 @@ function buildInterior(
 			g.add(toy);
 		}
 	} else if (def.id === "shop") {
-		// おみせ：商品カードを背面の棚3段に並べる（3段×8列＝24枠）。
-		// 毎日アプリが増えるため、21本で満杯になった2026-12-24に7列→8列へ拡張。
-		// カードは0.70倍に縮小する（高さ0.48m・幅0.35m、列間隔0.40m、隙間0.05m）。
-		// 外側のカードの端は±1.575mで、棚（幅3.4m＝±1.7m）の内側に収まる。
-		// 3段とも天井（下端3.02m）の下に収まり、最下段の下端（1.11m）は
-		// カウンター（上端1.03m）より上にあって、入館視点から隠れない。
-		// 棚は1.08/1.64/2.32m。商品は新しい順（先頭が最新）。
+		// おみせ：商品カードを背面の棚4段に並べる（4段×8列＝32枠）。
+		// 毎日アプリが増えるため、24枠が満杯になる2026-12-27に3段→4段へ拡張
+		// （24本目で満杯、今夜の25本目から置き場がなくなるため先回り）。
+		// カードは0.62倍に縮小する（高さ0.42m・幅0.31m、列間隔0.40m、隙間0.09m）。
+		// 外側のカードの端は±1.555mで、棚（幅3.4m＝±1.7m）の内側に収まる。
+		// 最上段の上端は2.48+0.03+0.42=2.93mで天井（下端3.02m）の下、最下段の
+		// 下端（1.07m）はカウンター（上端1.03m）より上にあって隠れない。
+		// 棚は1.04/1.52/2.0/2.48m。商品は新しい順（先頭が最新）。
 		const counter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.6), woodMat);
 		counter.position.set(0, 1.0, -1.15);
 		counter.castShadow = true;
@@ -1057,16 +1058,17 @@ function buildInterior(
 		}
 		const shopXs = [-1.4, -1.0, -0.6, -0.2, 0.2, 0.6, 1.0, 1.4];
 		const shopRows: Array<{ xs: number[]; shelfY: number }> = [
-			{ xs: shopXs, shelfY: 2.32 },
-			{ xs: shopXs, shelfY: 1.64 },
-			{ xs: shopXs, shelfY: 1.08 },
+			{ xs: shopXs, shelfY: 2.48 },
+			{ xs: shopXs, shelfY: 2.0 },
+			{ xs: shopXs, shelfY: 1.52 },
+			{ xs: shopXs, shelfY: 1.04 },
 		];
 		let si = 0;
 		for (const row of shopRows) {
 			for (const x of row.xs) {
 				if (si >= items.length) break;
 				const card = buildDisplayCard(items[si], def.accent);
-				card.scale.setScalar(0.7);
+				card.scale.setScalar(0.62);
 				card.position.set(x, row.shelfY + 0.03, -1.28);
 				g.add(card);
 				cards.push(card);
