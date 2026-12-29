@@ -154,9 +154,7 @@ for (const p of products) {
 	const okPrice = p.price === expectedPrices[p.id] && p.priceLabel === `¥${p.price}`;
 	const okUrl =
 		typeof p.boothUrl === "string" &&
-		(/^https:\/\/mama-no-joho\.booth\.pm\/items\/\d+$/.test(p.boothUrl) ||
-			// TODO: 今夜の仕込みメモは出品後に items/<id> へ差し替える（仮置きはショップトップ）
-			(p.id === "konya-shikomi-memo" && p.boothUrl === "https://mama-no-joho.booth.pm/")) &&
+		/^https:\/\/mama-no-joho\.booth\.pm\/items\/\d+$/.test(p.boothUrl) &&
 		!seenUrls.has(p.boothUrl);
 	seenUrls.add(p.boothUrl);
 	const okDesc = typeof p.description === "string" && p.description.length > 0;
