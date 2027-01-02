@@ -1,7 +1,7 @@
 // おみせ（shop 館）の検証。park3d.ts・booth-products.json・各ファイルを読み、
 // three.js で実際の射影計算を行う。
 // チェック:
-//   (1) booth-products.json：28本の商品データ（価格・URL・カバー画像）が揃っているか
+//   (1) booth-products.json：30本の商品データ（価格・URL・カバー画像）が揃っているか
 //   (2) park3d.ts：shop 館の定義（位置・向き・副題つき看板）と、屋根が他館と違うか
 //   (3) おみせのカード：32枠（4段×8列・0.62倍）がスポーン視界に収まるか・部屋の範囲内か
 //   (4) スポーン位置が部屋クランプ内・カウンターの膨らみ矩形の外か
@@ -115,9 +115,11 @@ function insideMargin(ndc) {
 	return Math.abs(ndc.x) <= MARGIN && Math.abs(ndc.y) <= MARGIN && ndc.z >= -1 && ndc.z <= 1;
 }
 
-console.log("== (1) booth-products.json：28本の商品データ ==");
-check(Array.isArray(products) && products.length === 28, `商品が28本（実際 ${products.length}本）`);
+console.log("== (1) booth-products.json：30本の商品データ ==");
+check(Array.isArray(products) && products.length === 30, `商品が30本（実際 ${products.length}本）`);
 const expectedPrices = {
+	"otoshidama-arigatou-memo": 680,
+	"daidokoro-yakuwari-memo": 680,
 	"osechi-tsume-memo": 680,
 	"konya-shikomi-memo": 680,
 	"mata-rainen-memo": 680,
@@ -167,8 +169,8 @@ for (const p of products) {
 	);
 }
 check(
-	products.reduce((a, p) => a + p.price, 0) === 21740,
-	`28本の合計が ¥21,740（実際 ¥${products.reduce((a, p) => a + p.price, 0).toLocaleString()}）`,
+	products.reduce((a, p) => a + p.price, 0) === 23100,
+	`30本の合計が ¥23,100（実際 ¥${products.reduce((a, p) => a + p.price, 0).toLocaleString()}）`,
 );
 
 console.log("\n== (2) park3d.ts：shop 館の定義と屋根 ==");
