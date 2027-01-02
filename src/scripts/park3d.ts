@@ -903,9 +903,20 @@ function buildInterior(
 	rug.receiveShadow = true;
 	g.add(rug);
 
-	// 背面の棚（奥の壁）。おみせだけ4段（32枚分）、他館は2段のまま。
+	// 背面の棚（奥の壁）。おみせは商品数から段数を決める（8列、最低4段）。
+	// 毎日1本増えるため、32枠が埋まる前に段を自動で足し、カードを少しずつ
+	// 小さくして同じ壁に収める（33本目で5段・40枠、41本目で6段・48枠…）。
+	// 最下段1.04m（カウンター上端1.03mの上）から最上段2.56mの間に等間隔。
+	const shopRowCount = Math.max(4, Math.ceil(items.length / 8));
+	const shopShelfYs =
+		shopRowCount <= 4
+			? [1.04, 1.52, 2.0, 2.48]
+			: Array.from(
+					{ length: shopRowCount },
+					(_, r) => 1.04 + (r * (2.56 - 1.04)) / (shopRowCount - 1),
+				);
 	const shelfGeo = new THREE.BoxGeometry(3.4, 0.06, 0.42);
-	const shelfYs = def.id === "shop" ? [1.04, 1.52, 2.0, 2.48] : [1.35, 2.15];
+	const shelfYs = def.id === "shop" ? shopShelfYs : [1.35, 2.15];
 	for (const y of shelfYs) {
 		const shelf = new THREE.Mesh(shelfGeo, woodMat);
 		shelf.position.set(0, y, -1.29);
@@ -1034,14 +1045,12 @@ function buildInterior(
 			g.add(toy);
 		}
 	} else if (def.id === "shop") {
-		// おみせ：商品カードを背面の棚4段に並べる（4段×8列＝32枠）。
-		// 毎日アプリが増えるため、24枠が満杯になる2026-12-27に3段→4段へ拡張
-		// （24本目で満杯、今夜の25本目から置き場がなくなるため先回り）。
-		// カードは0.62倍に縮小する（高さ0.42m・幅0.31m、列間隔0.40m、隙間0.09m）。
-		// 外側のカードの端は±1.555mで、棚（幅3.4m＝±1.7m）の内側に収まる。
-		// 最上段の上端は2.48+0.03+0.42=2.93mで天井（下端3.02m）の下、最下段の
-		// 下端（1.07m）はカウンター（上端1.03m）より上にあって隠れない。
-		// 棚は1.04/1.52/2.0/2.48m。商品は新しい順（先頭が最新）。
+		// おみせ：商品カードを背面の棚に並べる（8列、段数は商品数で自動）。
+		// 32本までは従来通り4段・カード0.62倍。33本目からは5段に増え、
+		// カードは段間隔に合わせて縮む（5段:間隔0.38m→0.47倍・高さ0.32m、
+		// 最上段の上端2.56+0.03+0.32=2.91mで天井下端3.02mの下）。
+		// 外側のカードの端は±1.555m以内で、棚（幅3.4m＝±1.7m）の内側。
+		// 商品は新しい順（先頭が最新）で、最上段の左から並ぶ。
 		const counter = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.6), woodMat);
 		counter.position.set(0, 1.0, -1.15);
 		counter.castShadow = true;
@@ -1057,19 +1066,17 @@ function buildInterior(
 			g.add(leg);
 		}
 		const shopXs = [-1.4, -1.0, -0.6, -0.2, 0.2, 0.6, 1.0, 1.4];
-		const shopRows: Array<{ xs: number[]; shelfY: number }> = [
-			{ xs: shopXs, shelfY: 2.48 },
-			{ xs: shopXs, shelfY: 2.0 },
-			{ xs: shopXs, shelfY: 1.52 },
-			{ xs: shopXs, shelfY: 1.04 },
-		];
+		const shopSpacing =
+			shopShelfYs.length > 1 ? shopShelfYs[1] - shopShelfYs[0] : 0.48;
+		const shopCardScale = Math.min(0.62, (shopSpacing - 0.06) / 0.68);
+		const shopRows = [...shopShelfYs].reverse();
 		let si = 0;
-		for (const row of shopRows) {
-			for (const x of row.xs) {
+		for (const shelfY of shopRows) {
+			for (const x of shopXs) {
 				if (si >= items.length) break;
 				const card = buildDisplayCard(items[si], def.accent);
-				card.scale.setScalar(0.62);
-				card.position.set(x, row.shelfY + 0.03, -1.28);
+				card.scale.setScalar(shopCardScale);
+				card.position.set(x, shelfY + 0.03, -1.28);
 				g.add(card);
 				cards.push(card);
 				si++;
